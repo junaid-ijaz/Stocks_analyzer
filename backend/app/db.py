@@ -1,0 +1,162 @@
+"""SQLite storage. Small enough to swap for PostgreSQL later without changing callers."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from datetime import date, datetime, timedelta, timezone
+from typing import Any
+
+from .config import settings
+
+_lock = threading.Lock()
+_conn: sqlite3.Connection | None = None
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS page_cache (
+    url TEXT PRIMARY KEY,
+    fetched_at TEXT NOT NULL,
+    body TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS snapshots (
+    symbol TEXT PRIMARY KEY,
+    updated_at TEXT NOT NULL,
+    sector TEXT,
+    data TEXT NOT NULL            -- parsed CompanyPage as JSON
+);
+CREATE TABLE IF NOT EXISTS prices (
+    symbol TEXT NOT NULL,
+    day TEXT NOT NULL,
+    close REAL,
+    volume REAL,
+    PRIMARY KEY (symbol, day)
+);
+CREATE TABLE IF NOT EXISTS fundamentals (
+    symbol TEXT PRIMARY KEY,
+    data TEXT NOT NULL            -- statements and dividends, see fundamentals.py
+);
+CREATE TABLE IF NOT EXISTS dividend_letters (
+    url TEXT PRIMARY KEY,         -- results letter PDF, read once
+    symbol TEXT NOT NULL,
+    read_at TEXT NOT NULL,
+    data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS news_analysis (
+    url TEXT PRIMARY KEY,         -- announcement PDF link, unique per item
+    symbol TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    data TEXT NOT NULL
+);
+"""
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def conn() -> sqlite3.Connection:
+    global _conn
+    if _conn is None:
+        settings.db_path.parent.mkdir(parents=True, exist_ok=True)
+        _conn = sqlite3.connect(settings.db_path, check_same_thread=False)
+        _conn.row_factory = sqlite3.Row
+        _conn.executescript(SCHEMA)
+    return _conn
+
+
+def execute(sql: str, params: tuple = ()) -> list[sqlite3.Row]:
+    with _lock:
+        c = conn()
+        rows = c.execute(sql, params).fetchall()
+        c.commit()
+        return rows
+
+
+def get_cached_page(url: str, max_age_minutes: int) -> str | None:
+    rows = execute("SELECT fetched_at, body FROM page_cache WHERE url = ?", (url,))
+    if not rows:
+        return None
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(rows[0]["fetched_at"])
+    return rows[0]["body"] if age.total_seconds() < max_age_minutes * 60 else None
+
+
+def put_cached_page(url: str, body: str) -> None:
+    execute(
+        "INSERT OR REPLACE INTO page_cache (url, fetched_at, body) VALUES (?, ?, ?)",
+        (url, now_iso(), body),
+    )
+
+
+def save_snapshot(symbol: str, sector: str | None, data: dict[str, Any]) -> None:
+    execute(
+        "INSERT OR REPLACE INTO snapshots (symbol, updated_at, sector, data) VALUES (?, ?, ?, ?)",
+        (symbol, now_iso(), sector, json.dumps(data)),
+    )
+
+
+def all_snapshots() -> dict[str, dict[str, Any]]:
+    rows = execute("SELECT symbol, updated_at, data FROM snapshots")
+    out = {}
+    for r in rows:
+        d = json.loads(r["data"])
+        d["_updated_at"] = r["updated_at"]
+        out[r["symbol"]] = d
+    return out
+
+
+def save_fundamentals(symbol: str, data: dict[str, Any]) -> None:
+    execute("INSERT OR REPLACE INTO fundamentals (symbol, data) VALUES (?, ?)", (symbol, json.dumps(data)))
+
+
+def get_fundamentals(symbol: str) -> dict[str, Any] | None:
+    rows = execute("SELECT data FROM fundamentals WHERE symbol = ?", (symbol,))
+    return json.loads(rows[0]["data"]) if rows else None
+
+
+def all_fundamentals() -> dict[str, dict[str, Any]]:
+    return {r["symbol"]: json.loads(r["data"]) for r in execute("SELECT symbol, data FROM fundamentals")}
+
+
+def trading_day() -> date:
+    """Today in Pakistan, or the Friday before when it's a weekend."""
+    d = datetime.now(timezone(timedelta(hours=5))).date()
+    return d - timedelta(days=max(0, d.weekday() - 4))
+
+
+def record_price(symbol: str, close: float | None, volume: float | None, day: date | None = None) -> None:
+    if close is None:
+        return
+    execute(
+        "INSERT OR REPLACE INTO prices (symbol, day, close, volume) VALUES (?, ?, ?, ?)",
+        (symbol, (day or trading_day()).isoformat(), close, volume),
+    )
+
+
+def record_prices(prices: list[tuple[str, float | None, float | None]]) -> None:
+    """record_price for a whole index in one transaction."""
+    day = trading_day().isoformat()
+    with _lock:
+        c = conn()
+        c.executemany(
+            "INSERT OR REPLACE INTO prices (symbol, day, close, volume) VALUES (?, ?, ?, ?)",
+            [(s, day, close, vol) for s, close, vol in prices if close is not None],
+        )
+        c.commit()
+
+
+def price_history(symbol: str) -> list[dict[str, Any]]:
+    rows = execute("SELECT day, close, volume FROM prices WHERE symbol = ? ORDER BY day", (symbol,))
+    return [dict(r) for r in rows]
+
+
+def get_news_analysis(url: str) -> dict[str, Any] | None:
+    rows = execute("SELECT data FROM news_analysis WHERE url = ?", (url,))
+    return json.loads(rows[0]["data"]) if rows else None
+
+
+def save_news_analysis(url: str, symbol: str, data: dict[str, Any]) -> None:
+    execute(
+        "INSERT OR REPLACE INTO news_analysis (url, symbol, created_at, data) VALUES (?, ?, ?, ?)",
+        (url, symbol, now_iso(), json.dumps(data)),
+    )

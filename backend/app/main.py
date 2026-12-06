@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+from contextlib import asynccontextmanager
+from typing import Annotated, Literal
+
+from fastapi import BackgroundTasks, Cookie, Depends, FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
+
+from . import db, history, psx, service
+from .analysis.dividends import read_letters, stored_letters
+from .config import settings
+from .analysis.news import analyse_news, claude_available, news_summary
+
+logging.basicConfig(level=logging.INFO)
+
+DISCLAIMER = (
+    "For information and education only, not investment advice. Data comes from the PSX Data "
+    "Portal and may be delayed or incomplete. Valuations rest on the assumptions shown."
+)
+# Must stay above long-run growth, or the models divide by zero. Same limits in RequiredReturn.tsx.
+MIN_RETURN, MAX_RETURN = 10, 30
+SYMBOL = re.compile(r"^[A-Z0-9]{1,12}$")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db.conn()
+    task = asyncio.create_task(service.refresh_all(only_stale=True))
+    yield
+    task.cancel()
+    await psx.client().aclose()
+
+
+app = FastAPI(title="PSX Stock Analyzer API", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+
+def clean_symbol(symbol: str) -> str:
+    s = symbol.upper().strip()
+    if not SYMBOL.match(s):
+        raise HTTPException(400, "Invalid symbol")
+    return s
+
+
+def required_return(required_return: Annotated[str | None, Cookie()] = None) -> float:
+    """The user's own required yearly return (%), kept in a browser cookie."""
+    try:
+        pct = float(required_return or "")
+    except ValueError:
+        return settings.cost_of_equity
+    return pct / 100 if MIN_RETURN <= pct <= MAX_RETURN else settings.cost_of_equity
+
+
+RequiredReturn = Annotated[float, Depends(required_return)]
+
+
+@app.get("/api/health")
+async def health():
+    return {"ok": True, "claude": claude_available()}
+
+
+@app.get("/api/market")
+async def market(r: RequiredReturn, group: Literal["all", "kse100", "kse30"] = "all"):
+    try:
+        data = await service.market_overview(group, r)
+    except psx.PSXError as exc:
+        raise HTTPException(502, str(exc))
+    return {**data, "disclaimer": DISCLAIMER}
+
+
+@app.get("/api/stocks/{symbol}")
+async def stock(symbol: str, background: BackgroundTasks, r: RequiredReturn):
+    symbol = clean_symbol(symbol)
+    try:
+        page = await service.load_company(symbol)
+    except psx.PSXError as exc:
+        raise HTTPException(404 if "Unknown" in str(exc) or "Not found" in str(exc) else 502, str(exc))
+    analysis = await service.full_analysis(page, r)
+    news = analyse_news(page, analysis["valuation"], analysis["quality"], use_claude=False)
+    page_dict = page.to_dict()
+    page_dict.pop("announcements")
+    shariah = await service.shariah_symbols()
+    # First visit: read this company's results letters in the background.
+    if not stored_letters(symbol) and any(a.url for a in page.announcements):
+        background.add_task(read_letters, page, claude_available())
+        analysis["dividends"]["checking"] = True
+    return {
+        "company": page_dict,
+        "required_return": r,
+        **analysis,
+        "shariah": {
+            "compliant": (symbol in shariah) if shariah is not None else None,
+            "source": "KMI All Share Index (PSX)",
+        },
+        "news": news,
+        "news_summary": news_summary(news),
+        "price_history": db.price_history(symbol),
+        "disclaimer": DISCLAIMER,
+    }
+
+
+@app.get("/api/stocks/{symbol}/news")
+async def stock_news(symbol: str, r: RequiredReturn, ai: bool = Query(True, description="Use Claude when available")):
+    symbol = clean_symbol(symbol)
+    try:
+        page = await service.load_company(symbol)
+    except psx.PSXError as exc:
+        raise HTTPException(502, str(exc))
+    analysis = service.analyse(page, r=r)
+    use_claude = ai and claude_available()
+    news = await run_in_threadpool(analyse_news, page, analysis["valuation"], analysis["quality"], use_claude)
+    return {"news": news, "news_summary": news_summary(news), "claude": use_claude}
+
+
+@app.get("/api/stocks/{symbol}/history")
+async def stock_history(symbol: str):
+    return await history.price_candles(clean_symbol(symbol))
+
+
+@app.get("/api/stocks/{symbol}/dividends")
+async def stock_dividends(symbol: str):
+    """Reads any unread results letters now (can take ~10 s on first call)."""
+    symbol = clean_symbol(symbol)
+    try:
+        page = await service.load_company(symbol)
+    except psx.PSXError as exc:
+        raise HTTPException(502, str(exc))
+    await read_letters(page, claude_available())
+    return service.analyse(page)["dividends"]
+
+
+@app.post("/api/refresh")
+async def refresh(background: BackgroundTasks):
+    background.add_task(service.refresh_all)
+    return {"started": not service.refresh_state["running"], "state": service.refresh_state}
+
+
+@app.get("/api/refresh")
+async def refresh_status():
+    return service.refresh_state
