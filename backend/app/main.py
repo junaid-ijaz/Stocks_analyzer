@@ -77,6 +77,11 @@ async def market(r: RequiredReturn, group: Literal["all", "kse100", "kse30"] = "
     return {**data, "disclaimer": DISCLAIMER}
 
 
+@app.get("/api/search")
+async def search():
+    return await service.search_list()
+
+
 @app.get("/api/stocks/{symbol}")
 async def stock(symbol: str, background: BackgroundTasks, r: RequiredReturn):
     symbol = clean_symbol(symbol)

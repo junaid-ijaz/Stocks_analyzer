@@ -27,7 +27,7 @@ function MarketSkeleton() {
 }
 
 async function MarketPage({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
-  const wanted = (await searchParams).group;
+  const { group: wanted, sector } = await searchParams;
   const group = GROUPS.find((g) => g.key === wanted) ?? GROUPS[0];
   return (
     <div className="space-y-6">
@@ -54,13 +54,13 @@ async function MarketPage({ searchParams }: { searchParams: PageProps<"/">["sear
         </nav>
       </div>
       <Suspense key={group.key} fallback={<MarketSkeleton />}>
-        <MarketSection group={group.key} />
+        <MarketSection group={group.key} sector={typeof sector === "string" ? sector : ""} />
       </Suspense>
     </div>
   );
 }
 
-async function MarketSection({ group }: { group: Group }) {
+async function MarketSection({ group, sector }: { group: Group; sector: string }) {
   let market: Market;
   try {
     market = await apiGet<Market>(`/api/market?group=${group}`);
@@ -113,7 +113,7 @@ async function MarketSection({ group }: { group: Group }) {
       <div className="flex justify-end">
         <RefreshStatus initial={market.refresh} loaded={market.loaded} total={stocks.length} />
       </div>
-      <MarketTable rows={stocks} />
+      <MarketTable key={sector} rows={stocks} initialSector={sector} />
     </div>
   );
 }

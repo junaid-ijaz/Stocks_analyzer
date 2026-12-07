@@ -9,3 +9,22 @@
 :root {
   color-scheme: light;
 }
+
+/* Search dialog: the page behind stays still, and it eases in. */
+html:has(.search-dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .search-dialog[open] {
+    animation: search-in 140ms ease-out;
+  }
+}
+
+@keyframes search-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}

@@ -30,6 +30,8 @@ export type MarketRow = {
   dividend_yield_is_minimum?: boolean;
 };
 
+export type SearchCompany = { symbol: string; name: string; sector: string | null; price: number | null; change_pct: number | null; market_cap: number | null };
+
 export type DividendStatus = "Pays dividends" | "No recent dividend" | "Unknown";
 
 export type Dividends = {

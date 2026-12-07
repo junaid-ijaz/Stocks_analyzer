@@ -120,6 +120,28 @@ async def market_overview(group: str, required: float) -> dict[str, Any]:
     }
 
 
+async def search_list() -> list[dict[str, Any]]:
+    """Every company, with just what the search box shows. Much lighter than market_overview."""
+    snapshots = db.all_snapshots()
+    try:
+        rows = {r.symbol: r for r in await psx.get_index(GROUPS["all"])}
+    except psx.PSXError as exc:  # names still work without live prices
+        log.warning("search list without live prices: %s", exc)
+        rows = {}
+    out = []
+    for symbol in rows.keys() | snapshots.keys():
+        r, s = rows.get(symbol), snapshots.get(symbol) or {}
+        out.append({
+            "symbol": symbol,
+            "name": (r.name if r else None) or s.get("name") or symbol,
+            "sector": s.get("sector"),
+            "price": (r.price if r else None) or s.get("price"),
+            "change_pct": r.change_pct if r else s.get("change_pct"),
+            "market_cap": s.get("market_cap"),
+        })
+    return sorted(out, key=lambda c: -(c["market_cap"] or 0))
+
+
 def _market_rows(rows: list[IndexRow], shariah: set[str] | None, required: float = settings.cost_of_equity) -> list[dict[str, Any]]:
     db.record_prices([(r.symbol, r.price, r.volume) for r in rows])
     snapshots, funds = db.all_snapshots(), db.all_fundamentals()

@@ -12,3 +12,24 @@ def test_rows_not_analysed_yet(tmp_path, monkeypatch):
     assert a["price"] == 9.0 and a["market_cap"] == 500.0 and a["free_float_cap"] == 100.0
     assert b["market_cap"] is None and b["shariah"] is True and "valuation_label" not in b
     assert [p["close"] for p in db.price_history("BBB")] == [5.0]
+
+
+def test_search_list(tmp_path, monkeypatch):
+    import asyncio
+    from app import psx
+
+    monkeypatch.setattr(settings, "db_path", tmp_path / "t.sqlite3")
+    monkeypatch.setattr(db, "_conn", None)
+    db.save_snapshot("AAA", "X", {"symbol": "AAA", "name": "Alpha", "sector": "X", "price": 9.0, "market_cap": 500.0})
+
+    async def index(_):
+        return [IndexRow("BBB", "Beta", 10.0, 5.0, 0.0, 1.5, 1.0, 0.0, 100.0)]
+
+    async def down(_):
+        raise psx.PSXError("down")
+
+    monkeypatch.setattr(psx, "get_index", index)
+    a, b = asyncio.run(service.search_list())
+    assert (a["symbol"], a["price"], a["sector"]) == ("AAA", 9.0, "X") and (b["name"], b["change_pct"], b["sector"]) == ("Beta", 1.5, None)
+    monkeypatch.setattr(psx, "get_index", down)
+    assert [c["symbol"] for c in asyncio.run(service.search_list())] == ["AAA"]

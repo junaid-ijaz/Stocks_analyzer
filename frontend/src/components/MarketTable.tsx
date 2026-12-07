@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MarketRow } from "@/lib/api";
 import { changeColor, fmt, gradeColor, pct, rs } from "@/lib/format";
+import { searchCompanies, sectorLabel } from "@/lib/search";
 import { ShariahMark, ValuationBadge } from "./Badge";
 
 type SortKey = "symbol" | "price" | "change_pct" | "market_cap" | "pe" | "upside_pct" | "quality_score" | "dividend_yield_pct";
@@ -32,10 +33,10 @@ const COLUMNS: { key: SortKey; label: string; right?: boolean }[] = [
   { key: "dividend_yield_pct", label: "Div. yield", right: true },
 ];
 
-export default function MarketTable({ rows }: { rows: MarketRow[] }) {
+export default function MarketTable({ rows, initialSector = "" }: { rows: MarketRow[]; initialSector?: string }) {
   const [limit, setLimit] = useState(PAGE);
   const [preset, setPreset] = useState(0);
-  const [sector, setSector] = useState("");
+  const [sector, setSector] = useState(() => (rows.some((r) => r.sector === initialSector) ? initialSector : ""));
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "market_cap", desc: true });
 
@@ -45,12 +46,10 @@ export default function MarketTable({ rows }: { rows: MarketRow[] }) {
   );
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const out = rows.filter(
+    const out = (query.trim() ? searchCompanies(rows, query) : rows).filter(
       (r) =>
         PRESETS[preset].test(r) &&
-        (!sector || r.sector === sector) &&
-        (!q || r.symbol.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)),
+        (!sector || r.sector === sector),
     );
     const dir = sort.desc ? -1 : 1;
     return out.sort((a, b) => {
@@ -62,8 +61,14 @@ export default function MarketTable({ rows }: { rows: MarketRow[] }) {
     });
   }, [rows, preset, sector, query, sort]);
 
+  // Arriving from an industry search: go straight to the filtered table.
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (initialSector) top.current?.scrollIntoView();
+  }, [initialSector]);
+
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white">
+    <div ref={top} className="scroll-mt-20 rounded-xl border border-zinc-200 bg-white">
       <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 p-3">
         {PRESETS.map((p, i) => (
           <button
@@ -82,15 +87,15 @@ export default function MarketTable({ rows }: { rows: MarketRow[] }) {
         >
           <option value="">All sectors</option>
           {sectors.map((s) => (
-            <option key={s} value={s}>{s.toLowerCase()}</option>
+            <option key={s} value={s}>{sectorLabel(s)}</option>
           ))}
         </select>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Filter…"
+          placeholder="Filter by name or symbol"
           aria-label="Filter companies"
-          className="w-36 rounded-md border border-zinc-300 px-2 py-1 text-sm"
+          className="w-52 rounded-md border border-zinc-300 px-2 py-1 text-sm"
         />
       </div>
 

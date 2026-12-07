@@ -17,10 +17,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900">
         <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/90 backdrop-blur">
-          <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3">
-            <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+          <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 sm:gap-6 py-3">
+            <Link href="/" aria-label="PSX Analyzer home" className="flex items-center gap-2 font-semibold tracking-tight">
               <span className="grid h-7 w-7 place-items-center rounded-md bg-emerald-600 text-xs font-bold text-white">PSX</span>
-              Analyzer
+              <span className="hidden sm:inline">Analyzer</span>
             </Link>
             <SearchBox />
           </div>
