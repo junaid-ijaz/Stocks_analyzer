@@ -133,6 +133,8 @@ export default function SearchBox() {
       e.preventDefault();
       const item = items[current];
       if (item) {
+        // Choosing the stock already open goes back to its top.
+        if (item.href === window.location.pathname) window.scrollTo({ top: 0, behavior: "instant" });
         router.push(item.href);
         chosen(item);
       } else if (!list && failed && /^[a-z0-9]{1,12}$/i.test(typed)) {

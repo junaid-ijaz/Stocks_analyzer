@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import LatestNews from "@/components/LatestNews";
 import MarketTable from "@/components/MarketTable";
 import RequiredReturn from "@/components/RequiredReturn";
 import RefreshStatus from "@/components/RefreshStatus";
@@ -35,7 +36,7 @@ async function MarketPage({ searchParams }: { searchParams: PageProps<"/">["sear
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{group.key === "all" ? "All PSX stocks" : group.label} at a glance</h1>
           <p className="mt-1 max-w-3xl text-sm text-zinc-600">
-            Each company gets an estimated fair value (is the price cheap or expensive?) and a financial health score out of
+            Each company gets an estimated fair value (is the share undervalued or overvalued?) and a financial health score out of
             100 (is the business itself sound?). Open a company to see how both were worked out and what its latest
             announcements might mean.
           </p>
@@ -101,7 +102,7 @@ async function MarketSection({ group, sector }: { group: Group; sector: string }
       <div className="grid gap-4 lg:grid-cols-5">
         <section className="rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-3">
           <h2 className="font-semibold">Valuation map</h2>
-          <p className="mb-3 text-sm text-zinc-600">Every company by price vs fair value and financial health. Hover for details, click to open.</p>
+          <p className="mb-3 text-sm text-zinc-600">Which companies are undervalued, and which are strong? Pick a group to see who is in it.</p>
           <ValuationMap rows={stocks} />
         </section>
         <section className="rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-2">
@@ -110,6 +111,9 @@ async function MarketSection({ group, sector }: { group: Group; sector: string }
           <SectorMoves rows={stocks} />
         </section>
       </div>
+      <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-zinc-200/60" />}>
+        <LatestNews />
+      </Suspense>
       <div className="flex justify-end">
         <RefreshStatus initial={market.refresh} loaded={market.loaded} total={stocks.length} />
       </div>

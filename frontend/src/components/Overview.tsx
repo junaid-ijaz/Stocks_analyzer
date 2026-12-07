@@ -66,7 +66,7 @@ export default function Overview({ data }: { data: StockAnalysis }) {
               <Big>Rs {fmt(v.fair_value)}</Big>
               <div className={`text-sm tabular-nums ${changeColor(v.upside_pct)}`}>{pct(v.upside_pct, 0)} gap to the price</div>
               <div className="mt-2 text-xs text-zinc-500">
-                Rs {fmt(Math.abs(v.fair_value - c.price))} {v.fair_value > c.price ? "above" : "below"} today&apos;s price{v.label === "Undervalued" ? ", so it looks cheap" : v.label === "Overvalued" ? ", so it looks expensive" : ", close enough to call fair"}
+                Rs {fmt(Math.abs(v.fair_value - c.price))} {v.fair_value > c.price ? "above" : "below"} today&apos;s price{v.label === "Undervalued" ? ", so it looks undervalued" : v.label === "Overvalued" ? ", so it looks overvalued" : ", close enough to call fair"}
               </div>
             </>
           ) : <None>{v.note ?? "Not enough earnings data."}</None>}

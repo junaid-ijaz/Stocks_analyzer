@@ -120,6 +120,16 @@ async def market_overview(group: str, required: float) -> dict[str, Any]:
     }
 
 
+async def rows_for(symbols: list[str], required: float) -> list[dict[str, Any]]:
+    """Market rows for chosen companies, in the order given."""
+    if not symbols:
+        return []
+    index = {r.symbol: r for r in await psx.get_index(GROUPS["all"])}
+    found = await run_in_threadpool(_market_rows, [index[s] for s in symbols if s in index], await shariah_symbols(), required)
+    rows = {r["symbol"]: r for r in found}
+    return [rows.get(s) or {"symbol": s, "name": s} for s in symbols]
+
+
 async def search_list() -> list[dict[str, Any]]:
     """Every company, with just what the search box shows. Much lighter than market_overview."""
     snapshots = db.all_snapshots()

@@ -255,6 +255,16 @@ export type Insiders = {
   sold: InsiderTotal;
 };
 
+export type Alert = { id: number; symbol: string; direction: "above" | "below"; target: number; created_at: string; triggered_at: string | null; triggered_price: number | null; seen: boolean };
+
+/** The visitor: user is null when signed out. */
+export type Me = {
+  email_available: boolean;
+  user: { name: string; email: string; email_alerts: boolean } | null;
+  watchlist: string[];
+  alerts: Alert[];
+};
+
 export type NewsSummary = { tone: string; score: number };
 
 export type StockAnalysis = {
@@ -290,4 +300,30 @@ export async function apiGet<T>(path: string): Promise<T> {
     throw new ApiError(res.status, body.detail ?? `API error ${res.status}`);
   }
   return res.json();
+}
+
+export type Effect = "positive" | "negative" | "mixed" | "neutral";
+
+export interface MarketNewsItem {
+  kind: "news" | "company";
+  title: string;
+  url: string;
+  source: string;
+  published: string;
+  date_only: boolean;
+  effect: Effect;
+  scope: "market" | "sector" | "company" | "none";
+  why: string;
+  /** company_only: the news is about one company in this sector, not all of them. */
+  sectors: { name: string; effect: Effect; company_only?: boolean }[];
+  companies: { symbol: string; name: string }[];
+  also: { source: string; url: string }[];
+}
+
+export interface MarketNews {
+  items: MarketNewsItem[];
+  checked_at: string | null;
+  failed: string[];
+  days: number;
+  sources: string[];
 }

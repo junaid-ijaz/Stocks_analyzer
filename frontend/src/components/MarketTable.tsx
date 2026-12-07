@@ -5,13 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { MarketRow } from "@/lib/api";
 import { changeColor, fmt, gradeColor, pct, rs } from "@/lib/format";
 import { searchCompanies, sectorLabel } from "@/lib/search";
+import { StarToggle } from "./WatchButtons";
 import { ShariahMark, ValuationBadge } from "./Badge";
 
 type SortKey = "symbol" | "price" | "change_pct" | "market_cap" | "pe" | "upside_pct" | "quality_score" | "dividend_yield_pct";
 
 const PRESETS: { name: string; test: (r: MarketRow) => boolean }[] = [
   { name: "No filter", test: () => true },
-  { name: "Cheap & strong", test: (r) => r.valuation_label === "Undervalued" && r.valuation_confidence !== "Low" && (r.quality_score ?? 0) >= 70 },
+  { name: "Undervalued & strong", test: (r) => r.valuation_label === "Undervalued" && r.valuation_confidence !== "Low" && (r.quality_score ?? 0) >= 70 },
   { name: "Undervalued", test: (r) => r.valuation_label === "Undervalued" },
   { name: "Strong fundamentals", test: (r) => (r.quality_score ?? 0) >= 70 },
   { name: "Overvalued", test: (r) => r.valuation_label === "Overvalued" },
@@ -121,12 +122,15 @@ export default function MarketTable({ rows, initialSector = "" }: { rows: Market
             {visible.slice(0, limit).map((r) => (
               <tr key={r.symbol} className="hover:bg-zinc-50">
                 <td className="px-3 py-2">
+                  <div className="flex items-center gap-1.5">
+                  <StarToggle symbol={r.symbol} />
                   <Link href={`/stock/${r.symbol}`} className="group block">
                     <span className="font-semibold text-zinc-900 group-hover:text-emerald-700">{r.symbol}</span>
                     {r.shariah && <ShariahMark />}
                     {r.volume === 0 && <span title="No shares traded in the latest session, so the price may be old" className="ml-1.5 text-xs text-amber-600">no trades</span>}
                     <span className="block max-w-[16rem] truncate text-xs text-zinc-500">{r.name}</span>
                   </Link>
+                  </div>
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmt(r.price)}</td>
                 <td className={`px-3 py-2 text-right tabular-nums ${changeColor(r.change_pct)}`}>{pct(r.change_pct, 2)}</td>

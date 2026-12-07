@@ -41,6 +41,16 @@ npm run dev
 
 Open http://localhost:3000.
 
+### Sign-in, watchlists and alerts
+
+Google sign-in uses the Firebase project in `frontend/src/lib/firebase.ts` and `firebase_project_id` in `backend/app/config.py`;
+change both to use another. That project needs Google enabled under Authentication > Sign-in method.
+
+For alert emails, set `PSX_SMTP_USER` and `PSX_SMTP_PASSWORD` (a Gmail app password) in `backend/.env`.
+
+When you deploy, set `PSX_SITE_URL` to the site's https address, and add its domain under Firebase's Authentication > Settings >
+Authorized domains. Alerts are checked only while the API runs.
+
 Tests: `cd backend && uv run pytest`.
 
 ## How it works

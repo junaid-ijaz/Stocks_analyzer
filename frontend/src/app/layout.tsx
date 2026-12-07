@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
+import { Suspense } from "react";
+import AccountProvider from "@/components/Account";
+import HeaderAccount from "@/components/HeaderAccount";
+import ScrollToTop from "@/components/ScrollToTop";
 import SearchBox from "@/components/SearchBox";
 import "./globals.css";
 
@@ -16,6 +20,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900">
+        <Suspense fallback={null}><ScrollToTop /></Suspense>
+        <AccountProvider>
         <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/90 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 sm:gap-6 py-3">
             <Link href="/" aria-label="PSX Analyzer home" className="flex items-center gap-2 font-semibold tracking-tight">
@@ -23,6 +29,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span className="hidden sm:inline">Analyzer</span>
             </Link>
             <SearchBox />
+            <Link href="/news" className="flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100 sm:px-3"><svg aria-hidden viewBox="0 0 24 24" className="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" /></svg>News</Link>
+            <HeaderAccount />
           </div>
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
@@ -33,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             stock page. Do your own research before you invest.
           </p>
         </footer>
+        </AccountProvider>
       </body>
     </html>
   );

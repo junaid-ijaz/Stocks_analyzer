@@ -28,6 +28,20 @@ class Settings(BaseSettings):
     margin_min: int = 12
     margin_max: int = 50
 
+    # Google sign-in uses this Firebase project; the same one is in frontend/src/lib/firebase.ts.
+    firebase_project_id: str = "stocksinfo-3dee6"
+    site_url: str = "http://localhost:3000"  # exactly as people type it, with no slash at the end
+
+    # Optional: email price alerts. For Gmail, use an app password.
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+
+    @property
+    def email_ready(self) -> bool:
+        return bool(self.smtp_user and self.smtp_password)
+
     # Claude is optional: without ANTHROPIC_API_KEY (or `ant auth login`) news
     # falls back to keyword rules.
     use_llm: bool = True

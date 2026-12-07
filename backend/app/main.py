@@ -10,7 +10,7 @@ from fastapi import BackgroundTasks, Cookie, Depends, FastAPI, HTTPException, Qu
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from . import db, history, insiders, psx, service
+from . import accounts, alerts, db, history, insiders, market_news, psx, service
 from .analysis.dividends import read_letters, stored_letters
 from .config import settings
 from .analysis.news import analyse_news, claude_available, news_summary
@@ -29,13 +29,15 @@ SYMBOL = re.compile(r"^[A-Z0-9]{1,12}$")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.conn()
-    task = asyncio.create_task(service.refresh_all(only_stale=True))
+    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news())]
     yield
-    task.cancel()
+    for task in tasks:
+        task.cancel()
     await psx.client().aclose()
 
 
 app = FastAPI(title="PSX Stock Analyzer API", lifespan=lifespan)
+app.include_router(accounts.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -75,6 +77,21 @@ async def market(r: RequiredReturn, group: Literal["all", "kse100", "kse30"] = "
     except psx.PSXError as exc:
         raise HTTPException(502, str(exc))
     return {**data, "disclaimer": DISCLAIMER}
+
+
+@app.get("/api/watchlist")
+async def watchlist(user: accounts.User, r: RequiredReturn):
+    """The signed-in user's companies with today's figures."""
+    try:
+        return await service.rows_for(accounts.watched(user["id"]), r)
+    except psx.PSXError as exc:
+        raise HTTPException(502, str(exc))
+
+
+@app.get("/api/news")
+async def news():
+    """Recent headlines and what they might mean for the market. Never used in valuations."""
+    return await run_in_threadpool(market_news.latest)
 
 
 @app.get("/api/search")

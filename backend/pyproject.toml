@@ -12,6 +12,7 @@ dependencies = [
     "numpy>=2.5.5",
     "pillow>=13.0.0",
     "pydantic-settings>=2.16.4",
+    "pyjwt[crypto]>=2.15.1",
     "pypdf>=7.2.0",
     "python-dotenv>=1.2.4",
     "rapidocr-onnxruntime>=1.4.4",

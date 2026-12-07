@@ -50,6 +50,43 @@ CREATE TABLE IF NOT EXISTS insider_filings (
     read_at TEXT NOT NULL,
     data TEXT NOT NULL            -- transactions; [] if the form couldn't be read
 );
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY,
+    google_sub TEXT NOT NULL UNIQUE,  -- Google's permanent id; emails can change
+    email TEXT NOT NULL,
+    name TEXT NOT NULL,
+    email_alerts INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS watchlist (
+    user_id INTEGER NOT NULL,
+    symbol TEXT NOT NULL,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, symbol)
+);
+CREATE TABLE IF NOT EXISTS alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    symbol TEXT NOT NULL,
+    direction TEXT NOT NULL,      -- 'above' or 'below'
+    target REAL NOT NULL,
+    created_at TEXT NOT NULL,
+    triggered_at TEXT,
+    triggered_price REAL,
+    seen INTEGER NOT NULL DEFAULT 0,
+    emailed INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS headlines (
+    url TEXT PRIMARY KEY,
+    source TEXT NOT NULL,         -- the newspaper
+    title TEXT NOT NULL,
+    published TEXT NOT NULL       -- UTC
+);
 CREATE TABLE IF NOT EXISTS news_analysis (
     url TEXT PRIMARY KEY,         -- announcement PDF link, unique per item
     symbol TEXT NOT NULL,

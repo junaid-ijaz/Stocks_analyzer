@@ -5,6 +5,8 @@ import type { NewsItem, NewsSummary } from "@/lib/api";
 import { SentimentBadge } from "./Badge";
 import { Card } from "./StockCards";
 
+/** Hidden for now; set to true to bring back "Analyse with AI". */
+const SHOW_AI_BUTTON: boolean = false;
 const IMPACT_DOTS = { high: "●●●", medium: "●●○", low: "●○○" };
 
 export default function NewsPanel({ symbol, initial, summary }: { symbol: string; initial: NewsItem[]; summary: NewsSummary }) {
@@ -40,7 +42,7 @@ export default function NewsPanel({ symbol, initial, summary }: { symbol: string
       }
     >
       <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
-        {!usedClaude && (
+        {SHOW_AI_BUTTON && !usedClaude && (
           <button
             onClick={analyse}
             disabled={status === "loading"}

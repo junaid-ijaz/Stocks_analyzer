@@ -14,6 +14,7 @@ import MarginChart from "@/components/charts/MarginChart";
 import PeerChart from "@/components/charts/PeerChart";
 import PriceChart from "@/components/charts/PriceChart";
 import { Card, MetricBars, QualityCard, RangeBar, ValuationCard } from "@/components/StockCards";
+import { WatchButtons } from "@/components/WatchButtons";
 import { ApiError, apiGet, type StockAnalysis } from "@/lib/api";
 import { changeColor, fmt, pct, rs } from "@/lib/format";
 
@@ -83,6 +84,7 @@ async function Stock({ params }: { params: PageProps<"/stock/[symbol]">["params"
             {c.symbol} <span className="font-normal text-zinc-500">· {c.name}</span>
           </h1>
           {c.as_of && <div className="mt-1 text-xs text-zinc-500">As of {c.as_of}</div>}
+          <WatchButtons symbol={c.symbol} price={c.price} buy={o.buying.strategies[1]?.price ?? null} sell={o.buying.sell?.some ?? null} />
         </div>
         <div className="text-right">
           <div className="text-3xl font-semibold tabular-nums">Rs {fmt(c.price)}</div>
