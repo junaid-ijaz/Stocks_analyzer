@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import Analytics from "@/components/Analytics";
 import AccountProvider from "@/components/Account";
 import HeaderAccount from "@/components/HeaderAccount";
 import ScrollToTop from "@/components/ScrollToTop";
@@ -20,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900">
-        <Suspense fallback={null}><ScrollToTop /></Suspense>
+        <Suspense fallback={null}><ScrollToTop /><Analytics /></Suspense>
         <AccountProvider>
         <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/90 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 sm:gap-6 py-3">
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <p className="mx-auto max-w-7xl px-4 py-4 text-xs leading-relaxed text-zinc-500">
             For information and education only, not investment advice. Prices and financials come from the PSX
             Data Portal and may be delayed. Fair values are estimates that depend on the assumptions shown on each
-            stock page. Do your own research before you invest.
+            stock page. Do your own research before you invest. We use Google Analytics to count visits.
           </p>
         </footer>
         </AccountProvider>

@@ -56,6 +56,11 @@ For alert emails, set `PSX_SMTP_USER` and `PSX_SMTP_PASSWORD` (a Gmail app passw
 When you deploy, set `PSX_SITE_URL` to the site's https address, and add its domain under Firebase's Authentication > Settings >
 Authorized domains. Alerts are checked only while the API runs.
 
+### Visitor statistics
+
+Google Analytics, set up in `frontend/src/components/Analytics.tsx`. Visits on localhost aren't counted unless you open a page
+with `?analytics=test`.
+
 Tests: `cd backend && uv run pytest`.
 
 ## How it works
