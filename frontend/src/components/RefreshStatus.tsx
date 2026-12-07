@@ -33,7 +33,7 @@ export default function RefreshStatus({ initial, loaded, total }: { initial: Ref
         <div className="h-1.5 w-40 overflow-hidden rounded-full bg-zinc-200">
           <div className="h-full bg-emerald-500 transition-all" style={{ width: `${p}%` }} />
         </div>
-        {state.phase === "dividends" ? "Reading dividend announcements" : state.phase === "financials" ? "Loading company accounts" : "Analysing companies"} {state.done}/{state.total || "…"}
+        {state.phase === "insiders" ? "Reading insider transactions" : state.phase === "dividends" ? "Reading dividend announcements" : state.phase === "financials" ? "Loading company accounts" : "Analysing companies"} {state.done}/{state.total || "…"}
       </div>
     );
   }

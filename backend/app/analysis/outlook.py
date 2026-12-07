@@ -9,19 +9,15 @@ import statistics
 from datetime import date, datetime, time
 from typing import Any
 
-from ..config import settings
 from ..fundamentals import basis, usable_years
 from ..parser import CompanyPage
 from .common import PKT, clamp, company_kind, pct_change, price_date, price_is_old, quarter_key, quarter_series, year_series
+from .plan import plan
 
 MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
 
 
 # ---- simple sums ------------------------------------------------------------
-
-def buying_price(fair_value: float, margin: float) -> float:
-    return fair_value * (1 - margin)
-
 
 def total_return_pct(price: float, target: float, dividend: float = 0.0) -> float | None:
     return (target + dividend - price) / price * 100 if price > 0 else None
@@ -116,19 +112,6 @@ def targets(page: CompanyPage, v: dict[str, Any], dps: float | None) -> dict[str
             + ("based on how much this company's yearly earnings swing." if len(eps) >= 3 and mean > 0 else "a wide default, as its earnings history is short or poor.")
         ),
     }
-
-
-def buying(page: CompanyPage, v: dict[str, Any]) -> dict[str, Any] | None:
-    fv, price = v["fair_value"], page.price
-    if fv is None or not price:
-        return None
-    rows = [
-        {"name": n, "margin": m, "price": buying_price(fv, m)}
-        for n, m in (("Conservative", settings.margin_conservative), ("Moderate", settings.margin_moderate), ("Aggressive", settings.margin_aggressive))
-    ]
-    low, high = rows[0]["price"], rows[-1]["price"]
-    position = "Below preferred buying range" if price < low else "Above preferred buying range" if price > high else "Within buying range"
-    return {"strategies": rows, "position": position}
 
 
 SECTOR_RISKS = [
@@ -276,7 +259,7 @@ def verdict(page: CompanyPage, v: dict[str, Any], q: dict[str, Any], risk: dict[
     return {"label": label, "why": " ".join(why), "confidence": confidence, "confidence_reason": reason}
 
 
-def outlook(page: CompanyPage, analysis: dict[str, Any], fund: dict[str, Any] | None, hist: dict[str, Any], tech: dict[str, Any], analysed_at: str) -> dict[str, Any]:
+def outlook(page: CompanyPage, analysis: dict[str, Any], fund: dict[str, Any] | None, hist: dict[str, Any], tech: dict[str, Any], analysed_at: str, news: list[dict[str, Any]]) -> dict[str, Any]:
     from .technical import trusted
 
     v, q, d = analysis["valuation"], analysis["quality"], analysis["dividends"]
@@ -287,7 +270,7 @@ def outlook(page: CompanyPage, analysis: dict[str, Any], fund: dict[str, Any] | 
         "verdict": verdict(page, v, q, risk, tech, data),
         "price_status": price_status(page),
         "targets": targets(page, v, d["dps_last_12m"]),
-        "buying": buying(page, v),
+        "buying": plan(page, v, q, d, risk, tech, data, news),
         "earnings": earn,
         "risks": risk,
         "technical": tech,

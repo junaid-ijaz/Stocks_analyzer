@@ -9,9 +9,9 @@ from typing import Any
 
 from starlette.concurrency import run_in_threadpool
 
-from . import db, fundamentals, psx
+from . import db, fundamentals, insiders, psx
 from .analysis.dividends import dividend_summary, read_letters
-from .analysis.news import claude_available
+from .analysis.news import analyse_news, claude_available
 from .analysis.common import PKT, pct_change, price_is_old, restate_eps, year_series
 from .analysis.outlook import outlook
 from .analysis.quality import quality, sector_margins
@@ -75,7 +75,8 @@ async def full_analysis(page: CompanyPage, r: float) -> dict[str, Any]:
     snapshots, funds = db.all_snapshots(), db.all_fundamentals()
     a = analyse(page, snapshots, funds, r=r)
     tech = technical(hist, datetime.now(PKT).date())
-    a["outlook"] = outlook(page, a, funds.get(page.symbol), hist, tech, db.now_iso())
+    a["news"] = analyse_news(page, a["valuation"], a["quality"], use_claude=False)
+    a["outlook"] = outlook(page, a, funds.get(page.symbol), hist, tech, db.now_iso(), a["news"])
     a["peers"] = sector_peers(page, snapshots, funds, r)
     return a
 
@@ -228,6 +229,16 @@ async def refresh_all(only_stale: bool = False) -> None:
                     await read_letters(page_from_dict(snapshots[symbol]), use_claude)
                 except Exception as exc:
                     refresh_state["errors"].append(f"{symbol} dividends: {exc}")
+            refresh_state["done"] += 1
+
+        # PSX lists only the latest few insider forms, so save new ones before they drop off.
+        pages = [p for p in map(page_from_dict, snapshots.values()) if any(map(insiders.is_insider_filing, p.announcements))]
+        refresh_state.update(phase="insiders", done=0, total=len(pages))
+        for page in pages:
+            try:
+                await insiders.read_filings(page)
+            except Exception as exc:
+                refresh_state["errors"].append(f"{page.symbol} insiders: {exc}")
             refresh_state["done"] += 1
     except Exception as exc:
         refresh_state["errors"].append(str(exc))

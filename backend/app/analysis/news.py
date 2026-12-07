@@ -42,9 +42,9 @@ POSITIVE = [
     (re.compile(r"upgrade", re.I), "medium", "Credit rating upgrade"),
 ]
 NEGATIVE = [
-    (re.compile(r"default|winding up|insolven|fraud|suspen|delist", re.I), "high", "Serious risk event"),
-    (re.compile(r"shut ?down|closure|fire|accident|strike|halt", re.I), "high", "Operations disrupted"),
-    (re.compile(r"penalty|show cause|litigation|court|tax demand|non-compliance", re.I), "medium", "Legal or regulatory issue"),
+    (re.compile(r"\b(default|winding up|insolven|fraud|suspen|delist)", re.I), "high", "Serious risk event"),
+    (re.compile(r"\b(shut ?down|fire|accident|strike|halt(ed)?)\b|\bclosure\b(?! of (the )?(share|book|register|transfer))(?<!book closure)(?<!books closure)", re.I), "high", "Operations disrupted"),
+    (re.compile(r"\b(penalty|show cause|litigation|court|tax demand|non-compliance)\b", re.I), "medium", "Legal or regulatory issue"),
     (re.compile(r"downgrade|resign", re.I), "medium", "Downgrade or key person leaving"),
     (re.compile(r"right[s]? (issue|shares)", re.I), "medium", "Rights issue: may dilute existing shareholders"),
 ]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 
 import httpx
@@ -63,20 +64,35 @@ async def fetch_pdf(url: str) -> bytes:
     """Download an announcement PDF. Not cached here: callers store what they read from it."""
     if not url.startswith(BASE_URL + "/download/"):
         raise PSXError(f"Refusing to fetch non-PSX document: {url}")
+    resp = await _download(url[len(BASE_URL):])
+    if len(resp.content) > MAX_PDF_BYTES or not resp.content.startswith(b"%PDF"):
+        raise PSXError(f"Not a usable PDF: {url}")
+    return resp.content
+
+
+async def fetch_image(name: str) -> bytes:
+    """Download an announcement's page image, e.g. 289591-1.gif."""
+    if not re.fullmatch(r"[\w-]+\.gif", name):
+        raise PSXError(f"Not an announcement image: {name}")
+    resp = await _download(f"/download/image/{name}")
+    if len(resp.content) > MAX_PDF_BYTES or not resp.content.startswith(b"GIF8"):
+        raise PSXError(f"Not a usable image: {name}")
+    return resp.content
+
+
+async def _download(path: str) -> httpx.Response:
     global _last_request
     async with _lock:
         wait = settings.request_delay_seconds - (time.monotonic() - _last_request)
         if wait > 0:
             await asyncio.sleep(wait)
         try:
-            resp = await client().get(url[len(BASE_URL):])
+            resp = await client().get(path)
         finally:
             _last_request = time.monotonic()
     if resp.status_code != 200:
-        raise PSXError(f"PSX returned HTTP {resp.status_code} for {url}")
-    if len(resp.content) > MAX_PDF_BYTES or not resp.content.startswith(b"%PDF"):
-        raise PSXError(f"Not a usable PDF: {url}")
-    return resp.content
+        raise PSXError(f"PSX returned HTTP {resp.status_code} for {path}")
+    return resp
 
 
 async def get_company(symbol: str) -> CompanyPage:

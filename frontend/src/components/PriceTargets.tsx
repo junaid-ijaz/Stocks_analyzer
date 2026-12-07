@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Buying, Targets } from "@/lib/api";
 import { changeColor, fmt, pct } from "@/lib/format";
+import type { TermKey } from "@/lib/glossary";
 import Explain from "./Explain";
 import { Card } from "./StockCards";
 
@@ -37,41 +38,113 @@ export function TargetCard({ targets }: { targets: Targets | null }) {
   );
 }
 
-export function BuyingCard({ buying, fairValue, price }: { buying: Buying | null; fairValue: number | null; price: number | null }) {
-  const [margin, setMargin] = useState(25);
-  if (!buying || fairValue == null || price == null) {
-    return <Card id="buying" title="Ideal buying price"><p className="text-sm text-zinc-600">We can&apos;t set a buying price without a fair value.</p></Card>;
-  }
-  const marks = buying.strategies.map((s) => s.price);
-  const lo = Math.min(price, ...marks) * 0.92, hi = Math.max(price, fairValue) * 1.05;
-  const at = (x: number) => `${((x - lo) / (hi - lo)) * 100}%`;
-  const inside = !buying.position.startsWith("Above");
+const ACTION: Record<Buying["action"], { label: string; style: string }> = {
+  Buy: { label: "Good price to buy", style: "border-emerald-300 bg-emerald-50 text-emerald-800" },
+  Almost: { label: "Almost at a good price", style: "border-emerald-200 bg-emerald-50/60 text-emerald-800" },
+  Wait: { label: "Wait for a lower price", style: "border-amber-200 bg-amber-50 text-amber-900" },
+  Expensive: { label: "Too expensive now", style: "border-rose-200 bg-rose-50/60 text-rose-800" },
+  Avoid: { label: "Avoid for now", style: "border-rose-300 bg-rose-50 text-rose-800" },
+  "No price": { label: "Not enough data", style: "border-zinc-200 bg-zinc-50 text-zinc-700" },
+};
+
+function Price({ label, term, value, note }: { label: string; term: TermKey; value: string; note: string }) {
   return (
-    <Card id="buying" title={<>Ideal buying price<Explain term="buying" /></>} aside={<span className={`rounded-full px-2 py-0.5 text-xs font-medium ${inside ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-700"}`}>{buying.position}</span>}>
-      <table className="w-full text-sm">
-        <tbody className="divide-y divide-zinc-100 tabular-nums">
-          {buying.strategies.map((s) => (
-            <tr key={s.name}>
-              <td className="py-2">{s.name} <span className="text-xs text-zinc-500">{(s.margin * 100).toFixed(0)}% below fair value</span></td>
-              <td className="whitespace-nowrap py-2 text-right font-medium">Rs {fmt(s.price)}</td>
-              <td className={`w-28 py-2 text-right text-xs ${price <= s.price ? "text-emerald-700" : "text-zinc-500"}`}>{price <= s.price ? "✓ price is lower" : `${fmt((1 - s.price / price) * 100, 0)}% lower`}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="relative mb-6 mt-9 h-2 rounded-full bg-zinc-100" role="img" aria-label={`Price Rs ${fmt(price)}, buying range Rs ${fmt(marks[0])} to Rs ${fmt(marks[2])}, fair value Rs ${fmt(fairValue)}`}>
-        <div className="absolute h-2 rounded-full bg-emerald-300" style={{ left: at(marks[0]), width: `calc(${at(marks[2])} - ${at(marks[0])})` }} />
-        <div className="absolute -top-1 h-4 w-0.5 bg-emerald-700" style={{ left: at(fairValue) }} />
-        <div className="absolute -top-2 h-6 w-1 -translate-x-1/2 rounded bg-zinc-900" style={{ left: at(price) }}>
-          <span className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs font-medium">Price now</span>
-        </div>
+    <div className="rounded-xl border border-zinc-200 p-3 sm:p-4">
+      <div className="text-xs text-zinc-500">{label}<Explain term={term} /></div>
+      <div className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{value}</div>
+      <div className="mt-1 text-xs text-zinc-500">{note}</div>
+    </div>
+  );
+}
+
+function Factors({ title, empty, items, good }: { title: string; empty: string; items: Buying["factors"]; good: boolean }) {
+  return (
+    <div>
+      <h3 className="mb-2 text-sm font-medium">{title}</h3>
+      {items.length === 0 && <p className="text-sm text-zinc-500">{empty}</p>}
+      <ul className="space-y-3">
+        {items.map((f) => (
+          <li key={f.name} className="flex gap-3 text-sm">
+            <span className={`h-fit w-12 shrink-0 rounded-full py-0.5 text-center text-xs font-medium tabular-nums ${good ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>{f.points > 0 ? "+" : "−"}{Math.abs(f.points)}%</span>
+            <span><b className="font-medium">{f.name}.</b> <span className="text-zinc-600">{f.why}</span></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The answer first, then the reasons, then the full calculation for anyone who wants it. */
+export function BuyingCard({ buying: b, fairValue, price }: { buying: Buying; fairValue: number | null; price: number | null }) {
+  const [own, setOwn] = useState<number | null>(null);
+  const margin = own ?? Math.min(60, b.margin);
+  const good = b.factors.filter((f) => f.points < 0), bad = b.factors.filter((f) => f.points > 0), neutral = b.factors.filter((f) => f.points === 0);
+  const sum = (list: Buying["factors"]) => Math.abs(list.reduce((t, f) => t + f.points, 0));
+  const [conservative, moderate, aggressive] = b.strategies;
+  const limited = b.raw_margin !== b.margin;
+  const a = ACTION[b.action];
+  return (
+    <Card id="buying" title={<>When to buy and sell<Explain term="buying" /></>}>
+      <div className={`rounded-xl border p-4 ${a.style}`}>
+        <div className="text-xl font-semibold">{a.label}</div>
+        <p className="mt-2 text-sm text-zinc-700"><b className="font-medium">If you don&apos;t own it:</b> {b.if_not_owned} {b.tip}</p>
+        <p className="mt-1 text-sm text-zinc-700"><b className="font-medium">If you own it:</b> {b.if_owned}</p>
       </div>
-      <p className="text-xs text-zinc-500">Green band: buying range. Green line: fair value. Black: price now.</p>
-      <label className="mt-4 block text-sm">
-        Your own safety margin: <b>{margin}%</b> → buy at <b className="tabular-nums">Rs {fmt(fairValue * (1 - margin / 100))}</b> or less
-        <input type="range" min={0} max={60} step={5} value={margin} onChange={(e) => setMargin(Number(e.target.value))} className="mt-2 w-full accent-emerald-600" />
-      </label>
-      <p className="mt-2 text-xs text-zinc-500">A price below fair value is not enough on its own. Check financial health and risks too.</p>
+
+      {b.sell && fairValue != null && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <Price label="Buy at or below" term="buying" value={moderate ? `Rs ${fmt(moderate.price)}` : "Don't buy"} note={moderate ? `${b.margin}% below fair value of Rs ${fmt(fairValue)}` : "Serious problems, explained above"} />
+          <Price label="Sell around" term="selling" value={b.sell.hold_pct > 0 ? `Rs ${fmt(b.sell.some)} – ${fmt(b.sell.rest)}` : `Rs ${fmt(b.sell.some)}`} note={b.sell.hold_pct > 0 ? `part at fair value, the rest ${b.sell.hold_pct}% above it` : "at fair value"} />
+          <Price label="Re-check if it falls to" term="review" value={b.review ? `Rs ${fmt(b.review.price)}` : "—"} note={b.review?.why ?? "Only needed if you buy"} />
+        </div>
+      )}
+
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
+        <Factors title="Good points: we can pay more" empty="Nothing strong enough to pay more for." items={good} good />
+        <Factors title="Bad points: we should pay less" empty="No warning signs found." items={bad} good={false} />
+      </div>
+
+      <details className="mt-6 rounded-xl bg-zinc-50 p-4 text-sm">
+        <summary className="cursor-pointer font-medium">Show the full calculation</summary>
+        <div className="mt-3 space-y-5 text-zinc-700">
+          <div>
+            <h3 className="font-medium text-zinc-900">1. How big should the safety discount be?</h3>
+            <p className="mt-1">We never pay full value, because any estimate can be wrong. We start at {b.base_margin}%, then adjust it for this company.</p>
+            <dl className="mt-2 max-w-md space-y-1 tabular-nums">
+              <div className="flex justify-between"><dt>Normal discount</dt><dd>{b.base_margin}%</dd></div>
+              <div className="flex justify-between"><dt>Good points make it smaller</dt><dd className="text-emerald-700">−{sum(good)}%</dd></div>
+              <div className="flex justify-between"><dt>Bad points make it bigger</dt><dd className="text-rose-600">+{sum(bad)}%</dd></div>
+              {limited && <div className="flex justify-between"><dt>Kept between {b.margin_min}% and {b.margin_max}%</dt><dd>{b.raw_margin}% → {b.margin}%</dd></div>}
+              <div className="flex justify-between border-t border-zinc-200 pt-1 font-semibold"><dt>Discount for this company</dt><dd>{b.margin}%</dd></div>
+            </dl>
+            {neutral.length > 0 && <p className="mt-2 text-xs text-zinc-500">Checked, but made no difference: {neutral.map((f) => `${f.name.toLowerCase()} (${f.why.replace(/\.$/, "")})`).join("; ")}.</p>}
+          </div>
+          {moderate && fairValue != null && (
+            <div>
+              <h3 className="font-medium text-zinc-900">2. What price should I buy at?</h3>
+              <p className="mt-1 tabular-nums">Rs {fmt(fairValue)} fair value − {b.margin}% = <b>Rs {fmt(moderate.price)}</b>. <a href="#valuation" className="text-emerald-700 underline">See how we got the fair value</a></p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 tabular-nums">
+                <li>Very careful: Rs {fmt(conservative.price)} ({(conservative.margin * 100).toFixed(0)}% discount)</li>
+                <li>Bold: Rs {fmt(aggressive.price)} ({(aggressive.margin * 100).toFixed(0)}% discount)</li>
+              </ul>
+              <label className="mt-3 block">
+                Try your own discount: <b>{margin}%</b> → buy at <b className="tabular-nums">Rs {fmt(fairValue * (1 - margin / 100))}</b> or less
+                <input type="range" min={0} max={60} step={1} value={margin} onChange={(e) => setOwn(Number(e.target.value))} className="mt-2 w-full max-w-md accent-emerald-600" />
+              </label>
+            </div>
+          )}
+          {b.sell && (
+            <div>
+              <h3 className="font-medium text-zinc-900">{moderate ? "3" : "2"}. What price should I sell at?</h3>
+              <p className="mt-1 tabular-nums">
+                At fair value (Rs {fmt(b.sell.some)}) the bargain is gone, so consider selling part.{" "}
+                {b.sell.hold_pct > 0 ? `Good companies deserve more time, so the rest can wait for 35% − ${b.margin}% discount = ${b.sell.hold_pct}% above fair value: Rs ${fmt(b.sell.rest)}.` : "With a discount of 35% or more it is too risky to hold for extra, so sell there."}
+              </p>
+            </div>
+          )}
+          <p className="text-xs text-zinc-500">Today&apos;s price is Rs {fmt(price)}. The percentages are our judgement of how much each point matters, not a proven formula. This is a model estimate, not financial advice.</p>
+        </div>
+      </details>
     </Card>
   );
 }

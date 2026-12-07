@@ -42,6 +42,14 @@ CREATE TABLE IF NOT EXISTS dividend_letters (
     read_at TEXT NOT NULL,
     data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS insider_filings (
+    image TEXT PRIMARY KEY,       -- form's image on PSX, read once
+    symbol TEXT NOT NULL,
+    filed TEXT NOT NULL,
+    pdf TEXT,
+    read_at TEXT NOT NULL,
+    data TEXT NOT NULL            -- transactions; [] if the form couldn't be read
+);
 CREATE TABLE IF NOT EXISTS news_analysis (
     url TEXT PRIMARY KEY,         -- announcement PDF link, unique per item
     symbol TEXT NOT NULL,

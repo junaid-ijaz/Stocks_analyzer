@@ -46,6 +46,7 @@ class Announcement:
     title: str
     category: str
     url: str | None = None
+    image: str | None = None  # file name of the first page, as PSX shows it
 
 
 @dataclass
@@ -192,12 +193,15 @@ def parse_company(symbol: str, html: str) -> CompanyPage:
                     if a["href"].endswith(".pdf"):
                         link = BASE_URL + a["href"] if a["href"].startswith("/") else a["href"]
                         break
+                view = tr.select_one("a[data-images]")
+                image = view["data-images"].split(",")[0].strip() if view else None
                 page.announcements.append(
                     Announcement(
                         date=cells[0].get_text(strip=True),
                         title=cells[1].get_text(" ", strip=True),
                         category=str(category),
                         url=link,
+                        image=image,
                     )
                 )
     return page

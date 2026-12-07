@@ -8,6 +8,7 @@ from app.analysis import outlook as o
 from app.analysis import technical as t
 from app.analysis.common import PKT, pct_change, price_is_old, restate_eps
 from app.analysis.dividends import _by_year, _sustainability
+from app.analysis.plan import plan, review_price
 from app.analysis.quality import key_ratios, quality
 from app.analysis.valuation import earnings_dcf, justified_book, steady_dividends, ttm_dividends, valuation
 from app.config import settings
@@ -102,13 +103,65 @@ def test_no_value_for_losses_or_old_prices():
 
 # --- buying price, targets, returns ---
 
-def test_margin_of_safety():
-    assert [round(o.buying_price(250, m)) for m in (0.3, 0.2, 0.1)] == [175, 200, 225]
+def make_plan(price=100.0, fv=100.0, score=75, conf="High", items=(), overall="Low", trend=None, rsi=50, support=(), pct=100, sus=None, news=(), label="Fairly valued"):
+    v = {"fair_value": fv, "confidence": conf, "confidence_reason": "", "label": label}
+    q = {"score": score, "grade": "Strong", "strengths": []}
+    tech = {"available": True, "trend": trend, "rsi": rsi, "support": list(support)}
+    return plan(company(price=price), v, q, {"sustainability": sus}, {"items": list(items), "overall": overall}, tech, {"pct": pct, "missing": ["Balance sheet"]}, list(news))
 
 
-@pytest.mark.parametrize("price,where", [(170, "Below preferred buying range"), (200, "Within buying range"), (240, "Above preferred buying range")])
-def test_buying_range(price, where):
-    assert o.buying(company(price=price), {"fair_value": 250})["position"] == where
+def warn(level, title):
+    return {"level": level, "title": title, "why": "Because."}
+
+
+def test_discount_adds_up_and_is_explained():
+    r = make_plan(score=50, conf="Low", items=[warn("High", "Heavy debt")], trend="Negative", pct=70)
+    assert r["raw_margin"] == r["base_margin"] + sum(f["points"] for f in r["factors"]) == 25 + 3 + 7 + 5 + 3 + 3
+    assert all(f["why"] for f in r["factors"])
+    assert r["strategies"][1]["price"] == pytest.approx(100 * (1 - r["margin"] / 100))
+
+
+def test_good_company_is_bought_higher_and_held_longer():
+    good = make_plan(score=85, trend="Positive", sus={"level": "Good", "why": "x"})
+    bad = make_plan(score=50, conf="Low", items=[warn("Medium", "Past losses")], trend="Negative")
+    assert good["margin"] == 12 and bad["margin"] > good["margin"]  # 12 is also the floor
+    assert good["strategies"][1]["price"] > bad["strategies"][1]["price"] and good["sell"]["rest"] > bad["sell"]["rest"]
+
+
+def test_discount_has_limits():
+    r = make_plan(score=46, conf="Low", overall="High", items=[warn("High", f"W{i}") for i in range(6)])
+    assert r["raw_margin"] > 50 and r["margin"] == 50
+
+
+def test_a_high_price_does_not_lower_the_buying_price():
+    a, b = make_plan(), make_plan(price=300, items=[warn("Medium", "Expensive price")])
+    assert a["strategies"] == b["strategies"] and b["action"] == "Expensive"
+
+
+@pytest.mark.parametrize("price,action", [(60, "Buy"), (85, "Almost"), (95, "Wait"), (110, "Expensive")])
+def test_action(price, action):
+    assert make_plan(price=price)["action"] == action  # buying price 82, aggressive 89
+
+
+def test_dealbreakers_have_no_buying_price():
+    for r in (make_plan(price=10, items=[warn("High", "Negative equity")], overall="High"), make_plan(price=10, score=30, overall="High"), make_plan(fv=None, label="Loss-making")):
+        assert r["action"] == "Avoid" and r["strategies"] == [] and r["review"] is None
+    assert make_plan(fv=None)["action"] == "No price"
+
+
+def test_review_price_under_support():
+    assert review_price(100, [90, 85])[0] == pytest.approx(87.3)
+    assert review_price(100, [99.9])[0] == 95 and review_price(100, [50])[0] == 80
+    assert review_price(100, [])[0] == 85 and review_price(100, [120])[0] == 85
+
+
+def test_only_recent_non_results_news_counts():
+    def n(day, title="Fire at plant", kind="Risk", s="negative"):
+        return {"date": day.strftime("%b %d, %Y"), "title": title, "category": "", "url": None, "event_type": kind, "sentiment": s, "impact": "high"}
+    today, old = datetime.now(), datetime.now() - timedelta(days=300)
+    points = lambda *news: next(f["points"] for f in make_plan(news=news)["factors"] if f["name"] == "Recent news")
+    assert points(n(today)) == 3 and points(n(old)) == 0 and points(n(today, "Financial Results", "Earnings")) == 0
+    assert points(n(today, "Credit of cash dividend", "Corporate action", "positive")) == 0
 
 
 def test_total_return():
@@ -296,3 +349,13 @@ def test_dividend_months():
     assert rows[9] == {"month": 10, "times": 5, "chances": 5, "usual": True}
     assert rows[2]["times"] == 1 and rows[2]["chances"] == 5
     assert _months([], "2021-12-06", date(2026, 12, 7)) == []
+
+
+@pytest.mark.parametrize("title,bad", [
+    ("Disclosure of Interest by a Director", False), ("Mandatory Shariah Disclosures", False), ("NOTICES OF BOOK CLOSURE FOR THE ENTITLEMENT", False),
+    ("Notice of Closure of Share Transfer Books", False), ("Closure of plant", True), ("Plant shutdown", True), ("Fire at warehouse", True), ("Suspension of operations", True),
+])
+def test_routine_filings_are_not_bad_news(title, bad):
+    from app.analysis.news import rule_analysis
+    from app.parser import Announcement
+    assert (rule_analysis(Announcement("Dec 1, 2026", title, ""), None)["sentiment"] == "negative") == bad

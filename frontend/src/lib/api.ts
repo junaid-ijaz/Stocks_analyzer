@@ -2,7 +2,7 @@
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
-export type RefreshState = { running: boolean; phase: "companies" | "financials" | "dividends" | null; done: number; total: number; errors: string[]; finished_at: string | null };
+export type RefreshState = { running: boolean; phase: "companies" | "financials" | "dividends" | "insiders" | null; done: number; total: number; errors: string[]; finished_at: string | null };
 
 export type MarketRow = {
   symbol: string;
@@ -177,7 +177,24 @@ export type Targets = {
   explain: string;
 };
 
-export type Buying = { strategies: { name: string; margin: number; price: number }[]; position: string };
+/** Buying and selling plan. Margins and points are percentages of fair value; negative points are good. */
+export type Buying = {
+  action: "Buy" | "Almost" | "Wait" | "Expensive" | "Avoid" | "No price";
+  if_not_owned: string;
+  if_owned: string;
+  tip: string | null;
+  avoid: string[];
+  factors: { name: string; points: number; why: string }[];
+  base_margin: number;
+  raw_margin: number;
+  margin: number;
+  margin_min: number;
+  margin_max: number;
+  strategies: { name: string; margin: number; price: number }[];
+  position: string | null;
+  sell: { some: number; rest: number; hold_pct: number } | null;
+  review: { price: number; why: string } | null;
+};
 
 export type Earnings = {
   annual: { year: number; eps: number }[];
@@ -217,13 +234,23 @@ export type Outlook = {
   verdict: { label: VerdictLabel; why: string; confidence: "High" | "Medium" | "Low"; confidence_reason: string };
   price_status: { kind: "delayed" | "close" | "old" | "unknown"; text: string; as_of: string | null; previous_close: number | null };
   targets: Targets | null;
-  buying: Buying | null;
+  buying: Buying;
   earnings: Earnings;
   risks: Risks;
   technical: Technical;
   completeness: { pct: number; have: number; total: number; missing: string[] };
   basis: { same: boolean | null; gap_pct: number | null; year: string | null };
   analysed_at: string;
+};
+
+type InsiderTotal = { shares: number; value: number; people: number };
+
+/** Trades by the company's own directors, executives and big shareholders. For information only. */
+export type Insiders = {
+  trades: { date: string; person: string; role: string | null; action: string; market: string; shares: number; price: number | null; held: number | null; held_pct: number | null; filed: string; url: string }[];
+  unread: { filed: string; url: string }[];
+  bought: InsiderTotal;
+  sold: InsiderTotal;
 };
 
 export type NewsSummary = { tone: string; score: number };

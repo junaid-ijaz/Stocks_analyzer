@@ -10,7 +10,7 @@ from fastapi import BackgroundTasks, Cookie, Depends, FastAPI, HTTPException, Qu
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from . import db, history, psx, service
+from . import db, history, insiders, psx, service
 from .analysis.dividends import read_letters, stored_letters
 from .config import settings
 from .analysis.news import analyse_news, claude_available, news_summary
@@ -85,7 +85,6 @@ async def stock(symbol: str, background: BackgroundTasks, r: RequiredReturn):
     except psx.PSXError as exc:
         raise HTTPException(404 if "Unknown" in str(exc) or "Not found" in str(exc) else 502, str(exc))
     analysis = await service.full_analysis(page, r)
-    news = analyse_news(page, analysis["valuation"], analysis["quality"], use_claude=False)
     page_dict = page.to_dict()
     page_dict.pop("announcements")
     shariah = await service.shariah_symbols()
@@ -101,8 +100,7 @@ async def stock(symbol: str, background: BackgroundTasks, r: RequiredReturn):
             "compliant": (symbol in shariah) if shariah is not None else None,
             "source": "KMI All Share Index (PSX)",
         },
-        "news": news,
-        "news_summary": news_summary(news),
+        "news_summary": news_summary(analysis["news"]),
         "price_history": db.price_history(symbol),
         "disclaimer": DISCLAIMER,
     }
@@ -136,6 +134,17 @@ async def stock_dividends(symbol: str):
         raise HTTPException(502, str(exc))
     await read_letters(page, claude_available())
     return service.analyse(page)["dividends"]
+
+
+@app.get("/api/stocks/{symbol}/insiders")
+async def stock_insiders(symbol: str):
+    """Insider trades, for information only. Reads any new forms first (a few seconds each)."""
+    symbol = clean_symbol(symbol)
+    try:
+        await insiders.read_filings(await service.load_company(symbol))
+    except psx.PSXError as exc:
+        raise HTTPException(502, str(exc))
+    return insiders.history(symbol)
 
 
 @app.post("/api/refresh")

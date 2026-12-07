@@ -4,6 +4,11 @@ Analysis of all Pakistan Stock Exchange companies (or only the KSE-100 or KSE-30
 
 - **Valuation**: is the price cheap or expensive? A fair-value range from three earnings-based methods
   (relative P/E vs sector, earnings power, 5-year earnings DCF), with a confidence level and the working shown.
+- **Buying and selling prices**: fair value minus a safety discount. The discount starts at 25%; good points (health,
+  dividends, trend) shrink it and bad points (warnings, uncertainty, bad news) grow it, between 12% and 50%. Every point
+  is shown with its reason. Rules: `backend/app/analysis/plan.py`.
+- **Insider transactions**: trades by directors, executives and big shareholders, read from PSX filings with offline
+  OCR and saved as they appear. For information only; they don't affect any price. See `backend/app/insiders.py`.
 - **Quality score (0–100)**: is the business sound? Profitability, growth, consistency and the latest quarter.
 - **Announcements**: each company filing is tagged positive / negative / neutral, with likely impact.
   Keyword rules by default; Claude when an Anthropic API key is set.

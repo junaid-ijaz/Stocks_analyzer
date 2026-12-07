@@ -4,6 +4,7 @@ import { ShariahBadge } from "@/components/Badge";
 import { EarningsCard, PerformanceRow, RiskCard, TechnicalCard } from "@/components/AnalysisCards";
 import Calculator from "@/components/Calculator";
 import DividendCard from "@/components/DividendCard";
+import InsiderCard from "@/components/InsiderCard";
 import NewsPanel from "@/components/NewsPanel";
 import Overview from "@/components/Overview";
 import PeerTable from "@/components/PeerTable";
@@ -17,8 +18,8 @@ import { ApiError, apiGet, type StockAnalysis } from "@/lib/api";
 import { changeColor, fmt, pct, rs } from "@/lib/format";
 
 const SECTIONS = [
-  ["overview", "Overview"], ["targets", "Target price"], ["buying", "Buying price"], ["chart", "Price history"], ["earnings", "Earnings"],
-  ["valuation", "Valuation"], ["health", "Health"], ["dividends", "Dividends"], ["risks", "Risks"], ["timing", "Timing"], ["peers", "Competitors"], ["calculator", "Calculator"],
+  ["overview", "Overview"], ["buying", "Buy and sell"], ["targets", "Target price"], ["chart", "Price history"], ["earnings", "Earnings"],
+  ["valuation", "Valuation"], ["health", "Health"], ["dividends", "Dividends"], ["risks", "Risks"], ["timing", "Timing"], ["insiders", "Insiders"], ["peers", "Competitors"], ["calculator", "Calculator"],
 ];
 
 export default function StockPage({ params }: PageProps<"/stock/[symbol]">) {
@@ -106,10 +107,8 @@ async function Stock({ params }: { params: PageProps<"/stock/[symbol]">["params"
         ))}
       </nav>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <TargetCard targets={o.targets} />
-        <BuyingCard buying={o.buying} fairValue={data.valuation.fair_value} price={c.price} />
-      </div>
+      <BuyingCard key={c.symbol} buying={o.buying} fairValue={data.valuation.fair_value} price={c.price} />
+      <TargetCard targets={o.targets} />
 
       <Card id="chart" title="Price history">
         <PriceChart key={c.symbol} symbol={c.symbol} fairValue={data.valuation.fair_value} />
@@ -130,6 +129,8 @@ async function Stock({ params }: { params: PageProps<"/stock/[symbol]">["params"
           <TechnicalCard t={o.technical} />
         </div>
       </div>
+
+      <InsiderCard key={`insiders-${c.symbol}`} symbol={c.symbol} />
 
       <Card id="peers" title="Compare With Competitors" aside={<span className="text-xs capitalize text-zinc-500">{c.sector?.toLowerCase()}</span>}>
         <PeerTable key={c.symbol} symbol={c.symbol} peers={data.peers} />

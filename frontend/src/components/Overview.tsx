@@ -31,7 +31,7 @@ export default function Overview({ data }: { data: StockAnalysis }) {
   const { company: c, valuation: v, quality: q, dividends: d, outlook: o } = data;
   const t = o.targets;
   const base = t?.scenarios[1];
-  const moderate = o.buying?.strategies[1];
+  const moderate = o.buying.strategies[1];
   const quick: { label: string; term?: TermKey; value: string; color: string; href: string }[] = [
     { label: "Financial health", term: "health", value: q.score != null ? q.limited ? `${q.score}/100 · Limited data` : `${q.grade} (${q.score}/100)` : "Not enough data", color: q.limited ? "text-zinc-700" : gradeColor(q.score), href: "#health" },
     { label: "Dividends", term: "dividendYield", value: d.yield_pct != null ? `Yes, ${d.last_12m_is_minimum ? "at least " : ""}${d.yield_pct.toFixed(1)}% a year` : d.status === "Unknown" ? "Not known" : d.status, color: d.status === "Pays dividends" ? "text-emerald-700" : "text-zinc-700", href: "#dividends" },
@@ -83,13 +83,14 @@ export default function Overview({ data }: { data: StockAnalysis }) {
           ) : <None>Needs a fair value first.</None>}
         </Box>
         <Box title="Preferred buying price" term="buying">
-          {moderate && o.buying ? (
+          {moderate && o.buying.position ? (
             <>
               <Big>Rs {fmt(moderate.price)}</Big>
               <div className="text-sm text-zinc-600">or less, for a {(moderate.margin * 100).toFixed(0)}% safety cushion</div>
               <div className={`mt-2 text-xs font-medium ${o.buying.position.startsWith("Above") ? "text-zinc-600" : "text-emerald-700"}`}>Today: {o.buying.position.toLowerCase()}</div>
+              <a href="#buying" className="text-xs text-zinc-500 underline">Why this price?</a>
             </>
-          ) : <None>Needs a fair value first.</None>}
+          ) : <None>{o.buying.action === "Avoid" ? <a href="#buying" className="underline">None: avoid for now</a> : "Needs a fair value first."}</None>}
         </Box>
       </div>
 

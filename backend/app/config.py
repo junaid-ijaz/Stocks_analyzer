@@ -22,10 +22,11 @@ class Settings(BaseSettings):
     cost_of_equity: float = 0.17  # roughly T-bill yield + equity risk premium
     terminal_growth: float = 0.05  # long-run nominal growth after 5 years
     max_growth: float = 0.20
-    # How far below fair value to aim to buy.
-    margin_conservative: float = 0.30
-    margin_moderate: float = 0.20
-    margin_aggressive: float = 0.10
+    # How far below fair value to aim to buy, in %: the normal discount, and the
+    # limits after a company's good and bad points (analysis/plan.py).
+    margin_base: int = 25
+    margin_min: int = 12
+    margin_max: int = 50
 
     # Claude is optional: without ANTHROPIC_API_KEY (or `ant auth login`) news
     # falls back to keyword rules.
