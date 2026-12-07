@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { fmt } from "@/lib/format";
 import { useAccount } from "./Account";
+import HoldingForm from "./HoldingForm";
 import Modal from "./Modal";
 
 export function Star({ on }: { on: boolean }) {
@@ -27,7 +28,22 @@ export function WatchButtons({ symbol, price, buy, sell }: { symbol: string; pri
     <div className="mt-3 flex flex-wrap gap-2">
       <button type="button" onClick={() => toggleWatch(symbol)} aria-pressed={on} className={BUTTON}><Star on={on} />{on ? "Watching" : "Watch"}</button>
       <AlertButton symbol={symbol} price={price} buy={buy} sell={sell} />
+      <OwnButton symbol={symbol} price={price} />
     </div>
+  );
+}
+
+function OwnButton({ symbol, price }: { symbol: string; price: number | null }) {
+  const { me, signIn } = useAccount();
+  const [open, setOpen] = useState(false);
+  const mine = me?.holdings[symbol];
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => (me?.user ? setOpen(true) : signIn("Sign in to add shares to your portfolio."))} className={BUTTON}>{mine ? `You own ${mine.shares.toLocaleString("en-PK")}` : "I own this"}</button>
+      <Modal open={open && Boolean(me?.user)} onClose={() => setOpen(false)} title={mine ? `Your ${symbol} shares` : `Add ${symbol} to your portfolio`}>
+        <HoldingForm symbol={symbol} price={price} onDone={() => setOpen(false)} />
+      </Modal>
+    </>
   );
 }
 

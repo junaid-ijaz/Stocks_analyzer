@@ -12,6 +12,8 @@ type Account = {
   toggleWatch: (symbol: string) => Promise<void>;
   addAlert: (symbol: string, target: number) => Promise<string | null>; // an error to show, or null
   removeAlert: (id: number) => Promise<void>;
+  saveHolding: (symbol: string, shares: number, cost: number | null) => Promise<string | null>; // an error to show, or null
+  removeHolding: (symbol: string) => Promise<void>;
   markSeen: () => Promise<void>;
   setEmailAlerts: (on: boolean) => Promise<void>;
 };
@@ -92,6 +94,18 @@ export default function AccountProvider({ children }: { children: React.ReactNod
     return ok;
   }
 
+  /** Save from a form, which shows the error itself. */
+  async function save(method: string, path: string, body: unknown): Promise<string | null> {
+    try {
+      const res = await send(method, path, body);
+      if (!res.ok) return res.status === 401 ? "Your session has ended. Please sign in again." : await problem(res);
+    } catch {
+      return "Couldn't save that. Check your connection.";
+    }
+    await refresh();
+    return null;
+  }
+
   const signIn = (why = "Sign in to use your watchlist and price alerts.") => setAsking(why);
 
   const account: Account = {
@@ -109,15 +123,10 @@ export default function AccountProvider({ children }: { children: React.ReactNod
       const on = me.watchlist.includes(symbol);
       await change((m) => ({ ...m, watchlist: on ? m.watchlist.filter((s) => s !== symbol) : [symbol, ...m.watchlist] }), on ? "DELETE" : "PUT", `/api/watchlist/${symbol}`);
     },
-    async addAlert(symbol, target) {
-      try {
-        const res = await send("POST", "/api/alerts", { symbol, target });
-        if (!res.ok) return res.status === 401 ? "Your session has ended. Please sign in again." : await problem(res);
-      } catch {
-        return "Couldn't save that. Check your connection.";
-      }
-      await refresh();
-      return null;
+    addAlert: (symbol, target) => save("POST", "/api/alerts", { symbol, target }),
+    saveHolding: (symbol, shares, cost) => save("PUT", `/api/portfolio/${symbol}`, { shares, cost }),
+    async removeHolding(symbol) {
+      await change((m) => ({ ...m, holdings: Object.fromEntries(Object.entries(m.holdings).filter(([s]) => s !== symbol)) }), "DELETE", `/api/portfolio/${symbol}`);
     },
     async removeAlert(id) {
       await change((m) => ({ ...m, alerts: m.alerts.filter((a) => a.id !== id) }), "DELETE", `/api/alerts/${id}`);

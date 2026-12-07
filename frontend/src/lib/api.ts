@@ -263,6 +263,7 @@ export type Me = {
   user: { name: string; email: string; email_alerts: boolean } | null;
   watchlist: string[];
   alerts: Alert[];
+  holdings: Record<string, { shares: number; cost: number | null }>;
 };
 
 export type NewsSummary = { tone: string; score: number };
@@ -326,4 +327,30 @@ export interface MarketNews {
   failed: string[];
   days: number;
   sources: string[];
+}
+
+export interface Holding {
+  symbol: string;
+  name: string;
+  shares: number;
+  cost: number | null;
+  price: number | null;
+  value: number | null;
+  change_pct: number | null;
+  gain: number | null;
+  gain_pct: number | null;
+  weight: number | null;
+  sector: string;
+  label: string | null;
+  upside_pct: number | null;
+  health: number | null;
+}
+
+export interface Portfolio {
+  holdings: Holding[];
+  total: { value: number; today: number | null; gain: number | null; gain_pct: number | null; gain_covers_all: boolean; dividends: number; dividends_minimum: boolean } | null;
+  sectors: { name: string; weight: number }[];
+  checks: { level: "problem" | "watch" | "unknown" | "good"; title: string; text: string }[];
+  scenarios: { title: string; why: string; helped_pct: number; hurt_pct: number; helped: string[]; hurt: string[] }[];
+  news: MarketNewsItem[];
 }

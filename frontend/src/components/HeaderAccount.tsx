@@ -46,6 +46,7 @@ export default function HeaderAccount() {
       <div id="account-menu" ref={menu} popover="auto" className={`${MENU} w-60`}>
         <div className="border-b border-zinc-100 px-4 py-3"><div className="truncate font-semibold">{me.user.name}</div><div className="truncate text-xs text-zinc-500">{me.user.email}</div></div>
         <Link href="/watchlist" onClick={() => menu.current?.hidePopover()} className="block px-4 py-2.5 hover:bg-zinc-50">Watchlist and alerts</Link>
+        <Link href="/portfolio" onClick={() => menu.current?.hidePopover()} className="block px-4 py-2.5 hover:bg-zinc-50">Portfolio check-up</Link>
         <button type="button" onClick={() => { menu.current?.hidePopover(); signOut(); }} className="block w-full cursor-pointer px-4 py-2.5 text-left hover:bg-zinc-50">Sign out</button>
       </div>
     </div>

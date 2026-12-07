@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 _keys = jwt.PyJWKClient("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com", timeout=10)
 MAX_LOGIN_AGE = 300  # seconds
 SESSION_DAYS = 30
-MAX_WATCHED, MAX_ALERTS = 100, 50
+MAX_WATCHED, MAX_ALERTS, MAX_HOLDINGS = 100, 50, 100
 
 
 def check_origin(request: Request) -> None:
@@ -137,10 +137,11 @@ async def logout(response: Response, session: Annotated[str | None, Cookie()] = 
 @router.get("/me")
 async def me(user: MaybeUser, response: Response):
     response.headers["Cache-Control"] = "no-store"
-    out: dict[str, Any] = {"email_available": settings.email_ready, "user": None, "watchlist": [], "alerts": []}
+    out: dict[str, Any] = {"email_available": settings.email_ready, "user": None, "watchlist": [], "alerts": [], "holdings": {}}
     if user:
         out["user"] = {"name": user["name"], "email": user["email"], "email_alerts": bool(user["email_alerts"])}
         out["watchlist"] = watched(user["id"])
+        out["holdings"] = {h["symbol"]: {"shares": h["shares"], "cost": h["cost"]} for h in owned(user["id"])}
         out["alerts"] = [_alert(r) for r in db.execute("SELECT * FROM alerts WHERE user_id = ? ORDER BY COALESCE(triggered_at, created_at) DESC, id DESC LIMIT 200", (user["id"],))]
     return out
 
@@ -156,7 +157,7 @@ async def preferences(user: User, body: Preferences):
 
 @router.delete("/me", status_code=204)
 async def delete_account(user: User, response: Response):
-    for table in ("sessions", "watchlist", "alerts"):
+    for table in ("sessions", "watchlist", "alerts", "holdings"):
         db.execute(f"DELETE FROM {table} WHERE user_id = ?", (user["id"],))
     db.execute("DELETE FROM users WHERE id = ?", (user["id"],))
     response.delete_cookie("session")
@@ -193,6 +194,35 @@ async def watch(symbol: str, user: User):
 @router.delete("/watchlist/{symbol}", status_code=204)
 async def unwatch(symbol: str, user: User):
     db.execute("DELETE FROM watchlist WHERE user_id = ? AND symbol = ?", (user["id"], symbol.upper()))
+
+
+# ---- portfolio --------------------------------------------------------------
+
+class Holding(BaseModel):
+    shares: int = Field(gt=0, le=1_000_000_000)
+    cost: float | None = Field(default=None, gt=0, lt=1e7, allow_inf_nan=False)
+
+
+def owned(user_id: int) -> list[dict[str, Any]]:
+    return [dict(r) for r in db.execute("SELECT symbol, shares, cost FROM holdings WHERE user_id = ? ORDER BY symbol", (user_id,))]
+
+
+@router.put("/portfolio/{symbol}", status_code=204)
+async def own(symbol: str, user: User, body: Holding):
+    symbol = await known_symbol(symbol)
+    mine = {h["symbol"] for h in owned(user["id"])}
+    if symbol not in mine and len(mine) >= MAX_HOLDINGS:
+        raise HTTPException(409, f"A portfolio can hold {MAX_HOLDINGS} companies")
+    db.execute(
+        "INSERT INTO holdings (user_id, symbol, shares, cost, added_at) VALUES (?, ?, ?, ?, ?) "
+        "ON CONFLICT (user_id, symbol) DO UPDATE SET shares = excluded.shares, cost = excluded.cost",
+        (user["id"], symbol, body.shares, body.cost, db.now_iso()),
+    )
+
+
+@router.delete("/portfolio/{symbol}", status_code=204)
+async def disown(symbol: str, user: User):
+    db.execute("DELETE FROM holdings WHERE user_id = ? AND symbol = ?", (user["id"], symbol.upper()))
 
 
 # ---- alerts -----------------------------------------------------------------

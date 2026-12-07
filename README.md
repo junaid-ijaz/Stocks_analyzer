@@ -19,6 +19,11 @@ Analysis of all Pakistan Stock Exchange companies (or only the KSE-100 or KSE-30
 - **Charts**: 5-year candlestick price chart (daily prices from Yahoo Finance's unofficial chart data), P/E / quality / fair-value
   gap vs sector peers, margin trend, annual and quarterly financials; on the market page, a valuation map
   (quality vs gap to fair value) and today's sector moves.
+- **News**: business headlines from Pakistani newspapers' RSS feeds, with the likely effect on the market and each sector.
+  Keyword rules on the headline; never used in valuations. See `backend/app/analysis/market_news.py`.
+- **Portfolio check-up**: for signed-in users' own shares: spread, valuation, health, what-if scenarios and related news.
+- **Track record**: each trading day's ratings are saved after the close and never changed, while the API is running
+  (`backend/app/track_record.py`). The page that shows the results comes later.
 - **Market screen**: table of all stocks, KSE-100 or KSE-30, with filters (cheap & strong, undervalued, near 52-week low, Shariah
   compliant, pays dividends, by sector).
 

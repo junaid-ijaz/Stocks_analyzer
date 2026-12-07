@@ -81,6 +81,28 @@ CREATE TABLE IF NOT EXISTS alerts (
     seen INTEGER NOT NULL DEFAULT 0,
     emailed INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS holdings (
+    user_id INTEGER NOT NULL,
+    symbol TEXT NOT NULL,
+    shares INTEGER NOT NULL,
+    cost REAL,                    -- average price paid per share, if they told us
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, symbol)
+);
+CREATE TABLE IF NOT EXISTS ratings (
+    day TEXT NOT NULL,            -- what we said at that day's close; never changed later
+    symbol TEXT NOT NULL,
+    price REAL NOT NULL,
+    fair_value REAL,
+    upside_pct REAL,
+    label TEXT NOT NULL,
+    confidence TEXT,
+    health REAL,
+    sector TEXT,
+    rules INTEGER NOT NULL,       -- track_record.RULES_VERSION
+    saved_at TEXT NOT NULL,
+    PRIMARY KEY (day, symbol)
+);
 CREATE TABLE IF NOT EXISTS headlines (
     url TEXT PRIMARY KEY,
     source TEXT NOT NULL,         -- the newspaper

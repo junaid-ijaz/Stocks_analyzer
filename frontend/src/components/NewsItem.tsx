@@ -31,11 +31,11 @@ export function EffectBadge({ item: n }: { item: MarketNewsItem }) {
   );
 }
 
-export default function NewsItem({ item: n, onSector }: { item: MarketNewsItem; onSector: (sector: string) => void }) {
+export default function NewsItem({ item: n, onSector }: { item: MarketNewsItem; onSector?: (sector: string) => void }) {
   const helped = n.sectors.filter((s) => !s.company_only && s.effect === "positive");
   const hurt = n.sectors.filter((s) => !s.company_only && s.effect === "negative");
   const company = n.sectors.filter((s) => s.company_only);
-  const time = newsTime(n);
+  const time = onSector ? newsTime(n) : newsWhen(n); // the news page already groups by day
   return (
     <article>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
@@ -65,15 +65,15 @@ export default function NewsItem({ item: n, onSector }: { item: MarketNewsItem; 
   );
 }
 
-function SectorList({ label, effect, names, onSector }: { label: string; effect: Effect; names: string[]; onSector: (sector: string) => void }) {
+function SectorList({ label, effect, names, onSector }: { label: string; effect: Effect; names: string[]; onSector?: (sector: string) => void }) {
   if (!names.length) return null;
   const color = { positive: "text-emerald-700", negative: "text-rose-700", mixed: "", neutral: "text-zinc-500" }[effect];
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <span className={`font-medium ${color}`}>{effect !== "neutral" && <span aria-hidden className="text-[9px]">{ARROW[effect]} </span>}{label}</span>
-      {names.map((name) => (
-        <button key={name} type="button" onClick={() => onSector(name)} className="cursor-pointer rounded-md bg-zinc-100 px-2 py-1 text-zinc-700 hover:bg-zinc-200">{name}</button>
-      ))}
+      {names.map((name) => onSector
+        ? <button key={name} type="button" onClick={() => onSector(name)} className="cursor-pointer rounded-md bg-zinc-100 px-2 py-1 text-zinc-700 hover:bg-zinc-200">{name}</button>
+        : <span key={name} className="rounded-md bg-zinc-100 px-2 py-1 text-zinc-700">{name}</span>)}
     </span>
   );
 }

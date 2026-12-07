@@ -66,7 +66,7 @@ function Companies({ symbols }: { symbols: string[] }) {
     );
   }
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+    <div className="relative overflow-x-auto rounded-xl border border-zinc-200 bg-white">
       {failed && <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">We couldn&apos;t load the latest prices. We&apos;ll keep trying.</p>}
       <table className="w-full min-w-160 text-sm">
         <thead className="bg-zinc-50 text-xs text-zinc-500"><tr><th className="py-2 pl-12 text-left font-medium">Company</th>{["Price", "Today", "Fair value", "Gap", "Health"].map((h) => <th key={h} className="px-3 py-2 text-right font-medium">{h}</th>)}<th className="px-3 py-2 text-left font-medium">Valuation</th><th className="px-3 py-2"><span className="sr-only">Alert</span></th></tr></thead>
@@ -126,7 +126,7 @@ function Settings() {
       {me!.email_available
         ? <label className="flex cursor-pointer items-center gap-3 text-sm"><input type="checkbox" checked={user.email_alerts} onChange={(e) => setEmailAlerts(e.target.checked)} className="h-4 w-4 accent-emerald-600" />Email my alerts to {user.email}</label>
         : <p className="text-sm text-zinc-600">Email alerts aren&apos;t set up on this site yet, so alerts appear on the bell at the top.</p>}
-      <button type="button" onClick={() => confirm("Delete your account, watchlist and alerts? This can't be undone.") && deleteAccount()} className="mt-4 cursor-pointer text-xs text-zinc-500 hover:text-rose-600 hover:underline">Delete my account</button>
+      <button type="button" onClick={() => confirm("Delete your account, watchlist, alerts and portfolio? This can't be undone.") && deleteAccount()} className="mt-4 cursor-pointer text-xs text-zinc-500 hover:text-rose-600 hover:underline">Delete my account</button>
     </Card>
   );
 }

@@ -99,6 +99,13 @@ async function MarketSection({ group, sector }: { group: Group; sector: string }
           </div>
         ))}
       </div>
+      <Link href="/portfolio" className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 hover:border-emerald-400">
+        <span>
+          <span className="font-semibold">How healthy is your portfolio?</span>
+          <span className="block text-sm text-zinc-600">Add the shares you own and get a simple check-up: what looks good, and what to watch.</span>
+        </span>
+        <span className="shrink-0 text-sm font-medium text-emerald-700">Check it →</span>
+      </Link>
       <div className="grid gap-4 lg:grid-cols-5">
         <section className="rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-3">
           <h2 className="font-semibold">Valuation map</h2>

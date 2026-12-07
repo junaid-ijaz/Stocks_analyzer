@@ -6,13 +6,14 @@ import re
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
-from fastapi import BackgroundTasks, Cookie, Depends, FastAPI, HTTPException, Query
+from fastapi import BackgroundTasks, Cookie, Depends, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from . import accounts, alerts, db, history, insiders, market_news, psx, service
+from . import accounts, alerts, db, history, insiders, market_news, psx, service, track_record
 from .analysis.dividends import read_letters, stored_letters
 from .config import settings
+from .analysis.portfolio import checkup
 from .analysis.news import analyse_news, claude_available, news_summary
 
 logging.basicConfig(level=logging.INFO)
@@ -29,7 +30,7 @@ SYMBOL = re.compile(r"^[A-Z0-9]{1,12}$")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.conn()
-    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news())]
+    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news()), asyncio.create_task(track_record.keep_record())]
     yield
     for task in tasks:
         task.cancel()
@@ -86,6 +87,19 @@ async def watchlist(user: accounts.User, r: RequiredReturn):
         return await service.rows_for(accounts.watched(user["id"]), r)
     except psx.PSXError as exc:
         raise HTTPException(502, str(exc))
+
+
+@app.get("/api/portfolio")
+async def portfolio(user: accounts.User, r: RequiredReturn, response: Response):
+    """The signed-in user's shares and a check-up of them."""
+    response.headers["Cache-Control"] = "no-store"
+    holdings = accounts.owned(user["id"])
+    try:
+        rows = await service.rows_for([h["symbol"] for h in holdings], r)
+    except psx.PSXError as exc:
+        raise HTTPException(502, str(exc))
+    items = (await run_in_threadpool(market_news.latest))["items"] if holdings else []
+    return checkup(holdings, {row["symbol"]: row for row in rows}, items)
 
 
 @app.get("/api/news")
