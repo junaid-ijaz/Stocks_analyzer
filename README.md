@@ -22,6 +22,11 @@ Analysis of all Pakistan Stock Exchange companies (or only the KSE-100 or KSE-30
 - **News**: business headlines from Pakistani newspapers' RSS feeds, with the likely effect on the market and each sector.
   Keyword rules on the headline; never used in valuations. See `backend/app/analysis/market_news.py`.
 - **Portfolio check-up**: for signed-in users' own shares: spread, valuation, health, what-if scenarios and related news.
+- **Dividend income planner** (`/dividends`): for an income a month, quarter or year, how much to invest and in which
+  steady dividend payers, after dividend tax. Rules: `backend/app/analysis/income.py`. Information, not advice.
+- **News mood** (home page and `/news`): whether the headlines since the last close lean positive or negative for the next
+  session, weighted by how much of the KSE-100 each story touches. The call is fixed at the open and scored against the
+  KSE-100's opening move (`backend/app/analysis/news_mood.py`, `backend/app/market_mood.py`). Never used in valuations.
 - **Track record**: each trading day's ratings are saved after the close and never changed, while the API is running
   (`backend/app/track_record.py`). The page that shows the results comes later.
 - **Market screen**: table of all stocks, KSE-100 or KSE-30, with filters (cheap & strong, undervalued, near 52-week low, Shariah

@@ -109,6 +109,18 @@ CREATE TABLE IF NOT EXISTS headlines (
     title TEXT NOT NULL,
     published TEXT NOT NULL       -- UTC
 );
+CREATE TABLE IF NOT EXISTS news_mood (
+    day TEXT PRIMARY KEY,         -- the trading day the call is for (PKT)
+    lean TEXT NOT NULL,           -- positive, negative, mixed or quiet
+    score REAL NOT NULL,
+    counted INTEGER NOT NULL,     -- headlines it was based on
+    data TEXT NOT NULL,           -- the reading as shown
+    saved_at TEXT NOT NULL,       -- last updated; never after the open
+    open_pct REAL,                -- KSE-100 change shortly after the open
+    open_ref TEXT,                -- the previous closes it was measured from, to spot holidays
+    close_pct REAL,
+    judged_at TEXT
+);
 CREATE TABLE IF NOT EXISTS news_analysis (
     url TEXT PRIMARY KEY,         -- announcement PDF link, unique per item
     symbol TEXT NOT NULL,
@@ -215,6 +227,18 @@ def record_prices(prices: list[tuple[str, float | None, float | None]]) -> None:
 def price_history(symbol: str) -> list[dict[str, Any]]:
     rows = execute("SELECT day, close, volume FROM prices WHERE symbol = ? ORDER BY day", (symbol,))
     return [dict(r) for r in rows]
+
+
+def average_traded(days: int = 20) -> dict[str, float]:
+    """Median rupees traded a day over the last `days` trading days we recorded, per symbol."""
+    rows = execute(
+        "SELECT symbol, close * volume AS value FROM prices WHERE day >= (SELECT MIN(day) FROM (SELECT DISTINCT day FROM prices ORDER BY day DESC LIMIT ?)) AND close IS NOT NULL AND volume IS NOT NULL",
+        (days,),
+    )
+    by: dict[str, list[float]] = {}
+    for r in rows:
+        by.setdefault(r["symbol"], []).append(r["value"])
+    return {s: sorted(v)[len(v) // 2] for s, v in by.items()}
 
 
 def get_news_analysis(url: str) -> dict[str, Any] | None:

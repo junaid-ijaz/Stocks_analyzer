@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import NewsFeed from "@/components/NewsFeed";
+import NewsMood from "@/components/NewsMood";
 import { apiGet, type MarketNews } from "@/lib/api";
 
 export const metadata: Metadata = { title: "News" };
@@ -12,6 +13,9 @@ export default function NewsPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Market news</h1>
         <p className="mt-1 max-w-3xl text-sm text-zinc-600">Is the news good or bad for the stock market, and which sectors does it affect?</p>
       </div>
+      <Suspense fallback={<div className="h-56 animate-pulse rounded-xl bg-zinc-200/60" />}>
+        <NewsMood />
+      </Suspense>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-zinc-200/60" />}>
         <News />
       </Suspense>

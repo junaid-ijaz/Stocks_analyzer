@@ -31,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <SearchBox />
             <Link href="/news" className="flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100 sm:px-3"><svg aria-hidden viewBox="0 0 24 24" className="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" /></svg>News</Link>
+            <Link href="/dividends" className="hidden shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 lg:block">Dividend planner</Link>
             <Link href="/portfolio" className="hidden shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 md:block">Portfolio</Link>
             <HeaderAccount />
           </div>

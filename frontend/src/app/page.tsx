@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import LatestNews from "@/components/LatestNews";
+import NewsMood from "@/components/NewsMood";
 import MarketTable from "@/components/MarketTable";
 import RequiredReturn from "@/components/RequiredReturn";
 import RefreshStatus from "@/components/RefreshStatus";
@@ -99,13 +100,22 @@ async function MarketSection({ group, sector }: { group: Group; sector: string }
           </div>
         ))}
       </div>
-      <Link href="/portfolio" className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 hover:border-emerald-400">
-        <span>
-          <span className="font-semibold">How healthy is your portfolio?</span>
-          <span className="block text-sm text-zinc-600">Add the shares you own and get a simple check-up: what looks good, and what to watch.</span>
-        </span>
-        <span className="shrink-0 text-sm font-medium text-emerald-700">Check it →</span>
-      </Link>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Link href="/portfolio" className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 hover:border-emerald-400">
+          <span>
+            <span className="font-semibold">How healthy is your portfolio?</span>
+            <span className="block text-sm text-zinc-600">Add the shares you own and get a simple check-up: what looks good, and what to watch.</span>
+          </span>
+          <span className="shrink-0 text-sm font-medium text-emerald-700">Check it →</span>
+        </Link>
+        <Link href="/dividends" className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 hover:border-emerald-400">
+          <span>
+            <span className="font-semibold">Want a monthly income from dividends?</span>
+            <span className="block text-sm text-zinc-600">Choose an amount and see how much to invest, and in which steady dividend payers.</span>
+          </span>
+          <span className="shrink-0 text-sm font-medium text-emerald-700">Plan it →</span>
+        </Link>
+      </div>
       <div className="grid gap-4 lg:grid-cols-5">
         <section className="rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-3">
           <h2 className="font-semibold">Valuation map</h2>
@@ -118,6 +128,9 @@ async function MarketSection({ group, sector }: { group: Group; sector: string }
           <SectorMoves rows={stocks} />
         </section>
       </div>
+      <Suspense fallback={<div className="h-44 animate-pulse rounded-xl bg-zinc-200/60" />}>
+        <NewsMood compact />
+      </Suspense>
       <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-zinc-200/60" />}>
         <LatestNews />
       </Suspense>

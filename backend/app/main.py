@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from datetime import datetime
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
@@ -10,9 +11,11 @@ from fastapi import BackgroundTasks, Cookie, Depends, FastAPI, HTTPException, Qu
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from . import accounts, alerts, db, history, insiders, market_news, psx, service, track_record
+from . import accounts, alerts, db, history, insiders, market_mood, market_news, psx, service, track_record
 from .analysis.dividends import read_letters, stored_letters
+from .analysis.common import PKT
 from .config import settings
+from .analysis.income import plan as income_plan
 from .analysis.portfolio import checkup
 from .analysis.news import analyse_news, claude_available, news_summary
 
@@ -30,7 +33,7 @@ SYMBOL = re.compile(r"^[A-Z0-9]{1,12}$")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.conn()
-    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news()), asyncio.create_task(track_record.keep_record())]
+    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news()), asyncio.create_task(track_record.keep_record()), asyncio.create_task(market_mood.keep_score())]
     yield
     for task in tasks:
         task.cancel()
@@ -100,6 +103,35 @@ async def portfolio(user: accounts.User, r: RequiredReturn, response: Response):
         raise HTTPException(502, str(exc))
     items = (await run_in_threadpool(market_news.latest))["items"] if holdings else []
     return checkup(holdings, {row["symbol"]: row for row in rows}, items)
+
+
+@app.get("/api/income-plan")
+async def income(
+    r: RequiredReturn,
+    amount: float = Query(20000, gt=0, le=100_000_000, allow_inf_nan=False),
+    period: Literal["month", "quarter", "year"] = "month",
+    tax: Literal["filer", "nonfiler", "none"] = "filer",
+    count: int = Query(8, ge=3, le=12),
+    shariah: bool = False,
+    pick: str = Query("", max_length=300, description="Companies the user chose, comma-separated"),
+):
+    """Which dividend payers, and how much in each, for the income asked for. Information, not advice."""
+    try:
+        market = await service.market_overview("all", r)
+    except psx.PSXError as exc:
+        raise HTTPException(502, str(exc))
+    rows = [s for s in market["stocks"] if s.get("valuation_label")]
+    funds = db.all_fundamentals()
+    dividends = {s["symbol"]: (funds.get(s["symbol"]) or {}).get("dividends") or [] for s in rows}
+    today = datetime.now(PKT).date()
+    chosen = [s for s in (x.strip().upper() for x in pick.split(",")) if SYMBOL.match(s)]
+    return await run_in_threadpool(income_plan, amount, period, tax, count, shariah, rows, dividends, db.average_traded(), today, chosen)
+
+
+@app.get("/api/news-mood")
+async def news_mood():
+    """Does the news since the last close point to a positive or negative start? Information only."""
+    return await market_mood.current()
 
 
 @app.get("/api/news")

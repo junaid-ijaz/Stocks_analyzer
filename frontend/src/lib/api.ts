@@ -329,6 +329,49 @@ export interface MarketNews {
   sources: string[];
 }
 
+export type MoodLean = "positive" | "negative" | "mixed" | "quiet";
+export type MoodResult = "right" | "wrong" | "flat" | null;
+
+export interface MoodHeadline {
+  title: string;
+  url: string;
+  source: string;
+  why: string;
+  published: string;
+  scope: "market" | "sector" | "company";
+  sectors: string[];
+}
+
+export interface MoodReading {
+  lean: MoodLean;
+  score: number;
+  positive: number;
+  negative: number;
+  counted: number;
+  counted_positive: number;
+  counted_negative: number;
+  top_good: MoodHeadline[];
+  top_bad: MoodHeadline[];
+}
+
+export interface NewsMood {
+  target_day: string;
+  last_close: string;
+  /** The market is open: reading is the call made before the open. */
+  trading: boolean;
+  reading: MoodReading | null;
+  open_pct?: number | null;
+  close_pct?: number | null;
+  result?: MoodResult;
+  record: {
+    right: number;
+    scored: number;
+    flat: number;
+    started: string | null;
+    days: { day: string; lean: MoodLean; counted: number; open_pct: number; close_pct: number | null; result: MoodResult }[];
+  };
+}
+
 export interface Holding {
   symbol: string;
   name: string;
@@ -353,4 +396,60 @@ export interface Portfolio {
   checks: { level: "problem" | "watch" | "unknown" | "good"; title: string; text: string }[];
   scenarios: { title: string; why: string; helped_pct: number; hurt_pct: number; helped: string[]; hurt: string[] }[];
   news: MarketNewsItem[];
+}
+
+export type IncomePeriod = "month" | "quarter" | "year";
+export type TaxStatus = "filer" | "nonfiler" | "none";
+
+export interface IncomePick {
+  symbol: string;
+  name: string;
+  sector: string;
+  price: number;
+  yield_pct: number;
+  payout_pct: number | null;
+  health: number | null;
+  label: string;
+  shariah: boolean | null;
+  months: number[];
+  shares: number;
+  invest: number;
+  weight: number;
+  yearly_dividend: number;
+  yearly_after_tax: number;
+  passed: boolean;
+  reason: string | null;
+}
+
+export interface IncomeOption {
+  symbol: string;
+  name: string;
+  sector: string;
+  price: number;
+  yield_pct: number;
+  payout_pct: number | null;
+  health: number | null;
+  label: string;
+  shariah: boolean | null;
+  months: number[];
+  passed: boolean;
+  reason: string | null;
+  picked: boolean;
+}
+
+export interface IncomePlan {
+  amount: number;
+  period: IncomePeriod;
+  tax: TaxStatus;
+  tax_rate: number;
+  count: number;
+  shariah_only: boolean;
+  chosen_by: "us" | "you";
+  options: IncomeOption[];
+  picks: IncomePick[];
+  total: { invest: number; yearly: number; yearly_after_tax: number; tax: number; per_period_after_tax: number; yield_pct: number } | null;
+  months: { month: number; amount: number }[];
+  considered: number;
+  qualified: number;
+  left_out: { reason: string; count: number }[];
 }
