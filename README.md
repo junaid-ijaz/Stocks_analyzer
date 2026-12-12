@@ -1,4 +1,6 @@
-# PSX Analyzer
+# Fairlight Value
+
+fairlightvalue.com: Pakistan Stock Exchange companies, clearly valued.
 
 Analysis of all Pakistan Stock Exchange companies (or only the KSE-100 or KSE-30):
 

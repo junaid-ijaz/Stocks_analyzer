@@ -40,7 +40,7 @@ async def lifespan(app: FastAPI):
     await psx.client().aclose()
 
 
-app = FastAPI(title="PSX Stock Analyzer API", lifespan=lifespan)
+app = FastAPI(title="Fairlight Value API", lifespan=lifespan)
 app.include_router(accounts.router)
 app.add_middleware(
     CORSMiddleware,

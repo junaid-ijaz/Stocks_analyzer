@@ -13,9 +13,23 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "PSX Analyzer", template: "%s · PSX Analyzer" },
-  description: "Valuation, fundamentals and announcement analysis for Pakistan Stock Exchange companies.",
+  metadataBase: new URL("https://fairlightvalue.com"),
+  title: { default: "Fairlight Value: Pakistan stocks, clearly valued", template: "%s · Fairlight Value" },
+  description: "Fair values, financial health, dividends and news for every Pakistan Stock Exchange company, explained in plain language.",
+  applicationName: "Fairlight Value",
+  openGraph: { siteName: "Fairlight Value", type: "website", locale: "en_PK" },
 };
+
+/** A rising light over a horizon: fair value, seen clearly. */
+function Logo() {
+  return (
+    <span className="grid h-7 w-7 place-items-center rounded-md bg-emerald-600 text-white" aria-hidden>
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M4 18h16M7.5 18a4.5 4.5 0 0 1 9 0M12 6.5v2.5M6.3 9.8l1.6 1.6M17.7 9.8l-1.6 1.6" />
+      </svg>
+    </span>
+  );
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -25,9 +39,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AccountProvider>
         <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/90 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 sm:gap-6 py-3">
-            <Link href="/" aria-label="PSX Analyzer home" className="flex items-center gap-2 font-semibold tracking-tight">
-              <span className="grid h-7 w-7 place-items-center rounded-md bg-emerald-600 text-xs font-bold text-white">PSX</span>
-              <span className="hidden sm:inline">Analyzer</span>
+            <Link href="/" aria-label="Fairlight Value home" className="flex shrink-0 items-center gap-2 tracking-tight">
+              <Logo />
+              <span className="hidden whitespace-nowrap sm:inline"><span className="font-semibold">Fairlight</span> <span className="font-normal text-zinc-500">Value</span></span>
             </Link>
             <SearchBox />
             <Link href="/news" className="flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100 sm:px-3"><svg aria-hidden viewBox="0 0 24 24" className="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" /></svg>News</Link>
@@ -42,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             For information and education only, not investment advice. Prices and financials come from the PSX
             Data Portal and may be delayed. Fair values are estimates that depend on the assumptions shown on each
             stock page. Do your own research before you invest. We use Google Analytics to count visits.
+            <span className="mt-1 block">© Fairlight Value</span>
           </p>
         </footer>
         </AccountProvider>
