@@ -12,7 +12,7 @@ type SortKey = "symbol" | "price" | "change_pct" | "market_cap" | "pe" | "upside
 
 const PRESETS: { name: string; test: (r: MarketRow) => boolean }[] = [
   { name: "No filter", test: () => true },
-  { name: "Undervalued & strong", test: (r) => r.valuation_label === "Undervalued" && r.valuation_confidence !== "Low" && (r.quality_score ?? 0) >= 70 },
+  { name: "Undervalued, high confidence", test: (r) => r.valuation_label === "Undervalued" && r.valuation_confidence === "High" },
   { name: "Undervalued", test: (r) => r.valuation_label === "Undervalued" },
   { name: "Strong fundamentals", test: (r) => (r.quality_score ?? 0) >= 70 },
   { name: "Overvalued", test: (r) => r.valuation_label === "Overvalued" },

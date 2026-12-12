@@ -4,7 +4,7 @@ import pytest
 
 from app.analysis.news import rule_analysis
 from app.analysis.quality import quality
-from app.analysis.valuation import earnings_dcf, ttm_eps, valuation
+from app.analysis.valuation import earnings_dcf, ttm_eps, valuation, with_health
 from app.parser import Announcement, CompanyPage, parse_company, parse_index, parse_number
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -119,7 +119,7 @@ def test_unstable_earnings_are_valued_conservatively():
         symbol="R", price=11.5, pe_ttm=2.61,
         annual={"EPS": {"2023": -2.34, "2024": 0.18, "2025": -0.53, "2026": 1.96}},
     )
-    v = valuation(page, {})
+    v = with_health(valuation(page, {}), 80)
     assert v["earnings_stable"] is False
     assert v["confidence"] == "Low"
     assert v["growth_used"] == 0.05
@@ -135,6 +135,44 @@ def test_negative_average_earnings_is_loss_making():
 
 def test_stable_company_has_confidence(ogdc):
     peers = {f"P{i}": {"sector": ogdc.sector, "pe_ttm": pe} for i, pe in enumerate([4.0, 5.0, 6.0])}
-    v = valuation(ogdc, peers)
+    v = with_health(valuation(ogdc, peers), 80)
     assert v["earnings_stable"] is True
     assert v["confidence"] in {"High", "Medium"}
+
+
+def _priced(upside, stable=True, yld=0.0, years=3):
+    return {"fair_value": 100 * (1 + upside / 100), "upside_pct": upside, "label": "Undervalued" if upside >= 20 else "Fairly valued",
+            "earnings_stable": stable, "dividend_yield_pct": yld, "confidence": None, "confidence_reason": None, "_years": years, "_group_gap": None}
+
+
+def test_cheap_but_weak():
+    assert with_health(_priced(30), 54)["label"] == "Cheap but weak"
+    assert with_health(_priced(30), None)["label"] == "Cheap but weak"
+    assert with_health(_priced(30), 55)["label"] == "Undervalued"
+    assert with_health(_priced(10), 20)["label"] == "Fairly valued"  # only the Undervalued call needs good health
+
+
+def test_new_confidence():
+    assert with_health(_priced(30, yld=6), 60)["confidence"] == "High"
+    assert with_health(_priced(30, yld=3), 60)["confidence"] == "Medium"  # no strong dividend behind it
+    assert with_health(_priced(30, yld=6), 50)["confidence"] == "Medium"
+    assert with_health(_priced(70, yld=6), 60)["confidence"] == "Low"  # very large gap
+    assert with_health(_priced(30, stable=False, yld=6), 60)["confidence"] == "Low"
+    assert with_health(_priced(30, yld=6, years=2), 60)["confidence"] == "Low"
+    assert with_health(_priced(30, yld=23), 60)["confidence"] == "Medium"  # likely a one-off special dividend
+
+
+def test_overvalued_dividend_payer_is_low_confidence():
+    v = _priced(-30, yld=7)
+    v["label"] = "Overvalued"
+    assert with_health(v, 70)["confidence"] == "Low"
+    v = _priced(-30, yld=1)
+    v["label"] = "Overvalued"
+    assert with_health(v, 70)["confidence"] == "Medium"
+
+
+def test_fair_value_far_above_price_is_checked(ogdc):
+    peers = {f"P{i}": {"sector": ogdc.sector, "pe_ttm": pe} for i, pe in enumerate([40.0, 50.0, 55.0])}
+    v = with_health(valuation(ogdc, peers), 80)
+    assert v["upside_pct"] > 100
+    assert v["label"] == "Check the data" and v["confidence"] == "Low"

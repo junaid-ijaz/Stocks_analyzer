@@ -169,7 +169,7 @@ export type Peer = {
   market_cap: number | null;
 };
 
-export type VerdictLabel = "Attractive" | "Potentially Undervalued" | "Fairly Valued" | "Potentially Overvalued" | "Avoid / High Risk" | "Insufficient Data";
+export type VerdictLabel = "Attractive" | "Potentially Undervalued" | "Cheap but Weak" | "Fairly Valued" | "Potentially Overvalued" | "Avoid / High Risk" | "Insufficient Data";
 
 export type Targets = {
   scenarios: { name: string; price: number; change_pct: number; total_return_pct: number }[];

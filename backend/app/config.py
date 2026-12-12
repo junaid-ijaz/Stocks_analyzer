@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # Valuation assumptions (PKR). Shown to users on every stock page.
     cost_of_equity: float = 0.17  # roughly T-bill yield + equity risk premium
     terminal_growth: float = 0.05  # long-run nominal growth after 5 years
-    max_growth: float = 0.20
+    max_growth: float = 0.10  # backtest: higher caps made fair values less accurate
     # How far below fair value to aim to buy, in %: the normal discount, and the
     # limits after a company's good and bad points (analysis/plan.py).
     margin_base: int = 25

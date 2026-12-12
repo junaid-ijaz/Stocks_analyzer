@@ -123,7 +123,7 @@ def plan(page: CompanyPage, v: dict[str, Any], q: dict[str, Any], d: dict[str, A
         "margin_min": settings.margin_min, "margin_max": settings.margin_max,
         "avoid": avoid, "strategies": [], "position": None, "sell": None, "review": None, "tip": None,
     }
-    if fv is None or not price:
+    if fv is None or not price or v["label"] == "Check the data":
         label = "Avoid" if avoid else "No price"
         text = "We wouldn't buy this now. " + " ".join(avoid) if avoid else v.get("note") or "There isn't enough data to estimate what it is worth."
         return {**out, "action": label, "if_not_owned": text, "if_owned": "Find out whether the problem is being fixed before keeping it." if avoid else "We can't set a selling price without a fair value."}

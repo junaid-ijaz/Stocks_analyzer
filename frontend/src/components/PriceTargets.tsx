@@ -83,7 +83,7 @@ export function TargetCard({ targets, symbol, price }: { targets: Targets | null
           </p>
           <details className="mt-2 text-xs text-zinc-500"><summary className="cursor-pointer">How we worked it out</summary><p className="mt-1">{targets.explain}</p></details>
         </>
-      ) : <p className="text-sm text-zinc-600">We can&apos;t set a target without a fair value.</p>}
+      ) : <p className="text-sm text-zinc-600">We can&apos;t set a target without a fair value we trust.</p>}
     </Card>
   );
 }

@@ -16,7 +16,7 @@ from .analysis.common import PKT, pct_change, price_is_old, restate_eps, year_se
 from .analysis.outlook import outlook
 from .analysis.quality import quality, sector_margins
 from .analysis.technical import technical
-from .analysis.valuation import valuation
+from .analysis.valuation import with_health, valuation
 from .config import settings
 from .parser import Announcement, CompanyPage, IndexRow
 
@@ -65,8 +65,9 @@ def analyse(
     funds = funds if funds is not None else db.all_fundamentals()
     margins = margins if margins is not None else sector_margins(snapshots)
     fund = funds.get(page.symbol)
-    v = valuation(page, snapshots, fund, r)
-    return {"valuation": v, "quality": quality(page, fund, margins), "dividends": dividend_summary(page, v["ttm_eps"], fund=fund)}
+    q = quality(page, fund, margins)
+    v = with_health(valuation(page, snapshots, fund, r), q["score"])
+    return {"valuation": v, "quality": q, "dividends": dividend_summary(page, v["ttm_eps"], fund=fund)}
 
 
 async def full_analysis(page: CompanyPage, r: float) -> dict[str, Any]:

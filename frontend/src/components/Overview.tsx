@@ -6,6 +6,7 @@ import Explain from "./Explain";
 const VERDICT: Record<VerdictLabel, string> = {
   Attractive: "border-emerald-300 bg-emerald-50 text-emerald-800",
   "Potentially Undervalued": "border-emerald-200 bg-emerald-50/60 text-emerald-800",
+  "Cheap but Weak": "border-amber-200 bg-amber-50/70 text-amber-900",
   "Fairly Valued": "border-zinc-200 bg-zinc-50 text-zinc-800",
   "Potentially Overvalued": "border-rose-200 bg-rose-50/60 text-rose-800",
   "Avoid / High Risk": "border-rose-300 bg-rose-50 text-rose-800",
@@ -66,7 +67,7 @@ export default function Overview({ data }: { data: StockAnalysis }) {
               <Big>Rs {fmt(v.fair_value)}</Big>
               <div className={`text-sm tabular-nums ${changeColor(v.upside_pct)}`}>{pct(v.upside_pct, 0)} gap to the price</div>
               <div className="mt-2 text-xs text-zinc-500">
-                Rs {fmt(Math.abs(v.fair_value - c.price))} {v.fair_value > c.price ? "above" : "below"} today&apos;s price{v.label === "Undervalued" ? ", so it looks undervalued" : v.label === "Overvalued" ? ", so it looks overvalued" : ", close enough to call fair"}
+                Rs {fmt(Math.abs(v.fair_value - c.price))} {v.fair_value > c.price ? "above" : "below"} today&apos;s price{{ Undervalued: ", so it looks undervalued", Overvalued: ", so it looks overvalued", "Cheap but weak": ", but its financial health is weak, so we don't call it undervalued", "Check the data": ". That gap is too large to trust; it is more often a data problem than a bargain" }[v.label] ?? ", close enough to call fair"}
               </div>
             </>
           ) : <None>{v.note ?? "Not enough earnings data."}</None>}

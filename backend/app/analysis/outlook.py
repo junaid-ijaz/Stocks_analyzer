@@ -91,7 +91,7 @@ def targets(page: CompanyPage, v: dict[str, Any], dps: float | None) -> dict[str
     yearly earnings normally swing (kept between 10% and 40%).
     """
     fv, price = v["fair_value"], page.price
-    if fv is None or not price:
+    if fv is None or not price or v.get("label") == "Check the data":
         return None
     eps = [e for _, e in year_series(page.annual, "EPS")]
     mean = statistics.mean(eps) if eps else 0
@@ -222,10 +222,12 @@ def verdict(page: CompanyPage, v: dict[str, Any], q: dict[str, Any], risk: dict[
         label = "Insufficient Data"
     elif v["label"] == "Loss-making":
         label = "Avoid / High Risk"
-    elif up is None:
+    elif up is None or v["label"] == "Check the data":
         label = "Insufficient Data"
     elif level == "High" and (up < 20 or score is None or score < 45):
         label = "Avoid / High Risk"
+    elif v["label"] == "Cheap but weak":
+        label = "Cheap but Weak"
     elif up >= 20:
         good = score is not None and score >= 60 and level != "High" and confidence != "Low" and data["pct"] >= 85
         label = "Attractive" if good else "Potentially Undervalued"
@@ -235,7 +237,9 @@ def verdict(page: CompanyPage, v: dict[str, Any], q: dict[str, Any], risk: dict[
         label = "Fairly Valued"
 
     why: list[str] = []
-    if up is not None and page.price:
+    if v.get("label") == "Check the data":
+        why.append("Our fair value came out at more than twice the price, which usually means the data is off, so we don't rely on it.")
+    elif up is not None and page.price:
         gap = (page.price / v["fair_value"] - 1) * 100
         why.append(f"The price is about {abs(gap):.0f}% {'above' if gap > 0 else 'below'} our estimated fair value." if abs(gap) >= 3 else "The price is close to our estimated fair value.")
     elif v.get("note"):

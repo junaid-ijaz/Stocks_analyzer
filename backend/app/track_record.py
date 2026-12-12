@@ -20,7 +20,7 @@ from .config import settings
 log = logging.getLogger(__name__)
 
 # Raise this when the valuation or health rules change, so results can be judged separately.
-RULES_VERSION = 1
+RULES_VERSION = 2  # 2: backtested formula (careful growth, health gate, new confidence)
 CLOSED_AFTER, OPENS = time(17, 0), time(9, 0)
 EVERY_SECONDS = 300
 MIN_COMPANIES = 100  # fewer means our data isn't loaded yet

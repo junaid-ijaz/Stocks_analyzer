@@ -18,6 +18,15 @@ from ..parser import CompanyPage
 from .common import clamp, company_kind, median, price_is_old, quarter_series, growth_text, recent_growth, year_series
 
 
+PAST_GROWTH_TRUST = 0.25
+UNDERVALUED, OVERVALUED = 20, -15  # % gap to fair value
+CHECK_ABOVE = 100  # a fair value over twice the price is more often a data problem than a bargain
+MIN_HEALTH = 55  # backtest: cheap shares of weaker companies mostly stayed cheap
+HIGH_YIELD = 5.0  # % dividend yield; with steady earnings and good health, the most reliable calls
+ONE_OFF_YIELD = 15.0  # above this a special dividend is likely, so it doesn't count (a safety rule, not from the backtest)
+BIG_GAP = 60  # gaps this large were right less consistently
+
+
 def ttm_eps(page: CompanyPage) -> tuple[float | None, str]:
     """Trailing-12-month EPS and where it came from."""
     if page.price and page.pe_ttm and page.pe_ttm > 0:
@@ -47,9 +56,10 @@ def growth_estimate(page: CompanyPage) -> tuple[float, str]:
         source = "sales"
     if g is None:
         return settings.terminal_growth, "no history, long-run rate used"
-    # Past growth rarely continues unchanged: blend it halfway toward the long-run rate.
-    blended = 0.5 * g["rate"] + 0.5 * settings.terminal_growth
-    return clamp(blended, 0.0, settings.max_growth), f"{source} {growth_text(g)}; the latest year counts most, then blended toward {settings.terminal_growth:.0%}"
+    # Past growth rarely continues: we carry a quarter of it forward and assume the long-run rate for
+    # the rest. Backtested on PSX (scripts/backtest.py), trusting more of it made fair values less accurate.
+    blended = PAST_GROWTH_TRUST * g["rate"] + (1 - PAST_GROWTH_TRUST) * settings.terminal_growth
+    return clamp(blended, 0.0, settings.max_growth), f"{source} {growth_text(g)}; the latest year counts most, then mostly replaced by the long-run {settings.terminal_growth:.0%}"
 
 
 def earnings_dcf(eps: float, growth: float, r: float = settings.cost_of_equity) -> float:
@@ -256,26 +266,51 @@ def valuation(page: CompanyPage, snapshots: dict[str, dict[str, Any]], fund: dic
         upside_pct=(fair - price) / price * 100,
     )
     up = result["upside_pct"]
-    result["label"] = "Undervalued" if up >= 20 else "Overvalued" if up <= -15 else "Fairly valued"
-
-    spread = max(values) / min(values) if min(values) > 0 else float("inf")
-    if len(annual_eps) < 3:
-        result["confidence"] = "Low"
-        result["confidence_reason"] = "PSX shows fewer than 3 years of earnings for this company."
-    elif not stable:
-        result["confidence"] = "Low"
-        result["confidence_reason"] = "Earnings have been negative or swung widely in recent years."
-    elif len(methods) < 3 or spread > 1.8:
-        result["confidence"] = "Medium"
-        result["confidence_reason"] = "The methods disagree a lot." if spread > 1.8 else "Fewer methods could be applied."
+    if up > CHECK_ABOVE:
+        result["label"] = "Check the data"
+        result["note"] = f"Our estimate is more than {CHECK_ABOVE // 100 + 1} times the price. That is more often a data problem (a one-off profit, a share split PSX hasn't applied) than a real bargain, so we don't call it undervalued."
     else:
-        result["confidence"] = "High"
-        result["confidence_reason"] = "Steady earnings and the methods broadly agree."
-    gap = basis(page, fund)["gap_pct"]
-    if gap is not None and abs(gap) > 25 and result["confidence"] == "High":
-        result["confidence"] = "Medium"
-        result["confidence_reason"] = "Group profit differs a lot from the company-only profit PSX shows."
+        result["label"] = "Undervalued" if up >= UNDERVALUED else "Overvalued" if up <= OVERVALUED else "Fairly valued"
+    result["dividend_yield_pct"] = dps / price * 100 if price else None
+    result["_years"], result["_group_gap"] = len(annual_eps), basis(page, fund)["gap_pct"]
     return result
+
+
+def with_health(v: dict[str, Any], health: float | None) -> dict[str, Any]:
+    """Final label and confidence, once financial health is known. Rules chosen by backtest."""
+    years, group_gap = v.pop("_years", None), v.pop("_group_gap", None)
+    if v["fair_value"] is None:
+        return v
+    if v["label"] == "Undervalued" and (health is None or health < MIN_HEALTH):
+        v["label"] = "Cheap but weak"
+        v["note"] = f"The price is below our fair value, but its financial health is {'unknown' if health is None else f'{health:.0f}/100'}. In our tests, cheap shares of weaker companies mostly stayed cheap."
+    up, stable, yld = v["upside_pct"], v.get("earnings_stable"), v.get("dividend_yield_pct") or 0
+    one_off = yld > ONE_OFF_YIELD
+    yld = 0 if one_off else yld
+    if v["label"] == "Check the data":
+        conf, why = "Low", "The fair value is far from the price, which usually means the data is off."
+    elif years is not None and years < 3:
+        conf, why = "Low", "PSX shows fewer than 3 years of earnings for this company."
+    elif not stable:
+        conf, why = "Low", "Earnings have been negative or swung widely in recent years."
+    elif up >= BIG_GAP:
+        conf, why = "Low", "The gap to fair value is very large; in our tests such calls were often wrong."
+    elif v["label"] == "Overvalued" and health is not None and health >= MIN_HEALTH and yld >= HIGH_YIELD:
+        conf, why = "Low", f"A healthy company paying a {yld:.0f}% dividend: in our tests, investors often kept paying more for these than our estimate."
+    elif v["label"] == "Overvalued":
+        conf, why = "Medium", "Steady earnings; our estimate is below the price."
+    elif health is not None and health >= MIN_HEALTH and yld >= HIGH_YIELD:
+        conf, why = "High", f"Steady earnings, good financial health and a {yld:.0f}% dividend yield: in our tests, these calls were the most reliable."
+    else:
+        conf = "Medium"
+        why = "Steady earnings, but " + (
+            "financial health is below 55." if health is None or health < MIN_HEALTH
+            else "its very high dividend yield looks like a one-off payment." if one_off
+            else f"a dividend yield under {HIGH_YIELD:.0f}%, so less backs up the estimate.")
+    if conf == "High" and group_gap is not None and abs(group_gap) > 25:
+        conf, why = "Medium", "Group profit differs a lot from the company-only profit PSX shows."
+    v["confidence"], v["confidence_reason"] = conf, why
+    return v
 
 
 def _variation(values: list[float]) -> float:

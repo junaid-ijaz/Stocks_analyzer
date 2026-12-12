@@ -27,6 +27,8 @@ export const labelStyle: Record<string, string> = {
   Undervalued: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
   "Fairly valued": "bg-zinc-100 text-zinc-700 ring-zinc-500/20",
   Overvalued: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  "Cheap but weak": "bg-amber-50 text-amber-800 ring-amber-600/20",
+  "Check the data": "bg-zinc-50 text-zinc-600 ring-zinc-400/30",
   "Loss-making": "bg-amber-50 text-amber-800 ring-amber-600/20",
   "Not enough data": "bg-zinc-50 text-zinc-500 ring-zinc-400/20",
 };
