@@ -15,7 +15,8 @@ from . import accounts, alerts, db, history, insiders, market_mood, market_news,
 from .analysis.dividends import read_letters, stored_letters
 from .analysis.common import PKT
 from .config import settings
-from .analysis.income import plan as income_plan
+from .analysis.income import PERIODS as INCOME_PERIODS, TAX as INCOME_TAX, plan as income_plan
+from .analysis.income_backtest import PERIODS as TEST_PERIODS, simulate as income_test
 from .analysis.portfolio import checkup
 from .analysis.news import analyse_news, claude_available, news_summary
 
@@ -126,6 +127,41 @@ async def income(
     today = datetime.now(PKT).date()
     chosen = [s for s in (x.strip().upper() for x in pick.split(",")) if SYMBOL.match(s)]
     return await run_in_threadpool(income_plan, amount, period, tax, count, shariah, rows, dividends, db.average_traded(), today, chosen)
+
+
+@app.get("/api/income-backtest")
+async def income_backtest(
+    pick: str = Query(..., max_length=600, description="SYMBOL:rupees pairs, comma-separated"),
+    months: int = 12,
+    amount: float = Query(20000, gt=0, le=100_000_000, allow_inf_nan=False),
+    period: Literal["month", "quarter", "year"] = "month",
+    tax: Literal["filer", "nonfiler", "none"] = "filer",
+):
+    """If you had bought this plan `months` ago: dividends received and what the shares are worth now. Information only."""
+    if months not in TEST_PERIODS:
+        raise HTTPException(400, f"months must be one of {TEST_PERIODS}")
+    picks: list[dict] = []
+    for part in pick.split(",")[:20]:
+        symbol, _, rupees = part.strip().upper().partition(":")
+        try:
+            invest = float(rupees)
+        except ValueError:
+            continue
+        if SYMBOL.match(symbol) and 0 < invest <= 100_000_000 and symbol not in {p["symbol"] for p in picks}:
+            picks.append({"symbol": symbol, "invest": invest})
+    if not picks:
+        raise HTTPException(400, "No companies to test")
+    gate = asyncio.Semaphore(4)  # be polite to the price source
+
+    async def load(symbol: str) -> tuple[str, dict]:
+        async with gate:
+            h = await history.price_candles(symbol)
+        dividends = h["dividends"] or (db.get_fundamentals(symbol) or {}).get("dividends") or []
+        return symbol, {"candles": h["candles"], "dividends": dividends}
+
+    data = dict(await asyncio.gather(*(load(p["symbol"]) for p in picks)))
+    goal = amount * INCOME_PERIODS[period]
+    return await run_in_threadpool(income_test, picks, data, months, INCOME_TAX[tax], goal, datetime.now(PKT).date())
 
 
 @app.get("/api/news-mood")

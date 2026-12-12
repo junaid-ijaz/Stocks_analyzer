@@ -421,6 +421,39 @@ export interface IncomePick {
   reason: string | null;
 }
 
+export interface IncomeTestCompany {
+  symbol: string;
+  missing: boolean;
+  why?: string;
+  bought_on?: string;
+  bought_at?: number;
+  shares?: number;
+  cost?: number;
+  now_at?: number;
+  value?: number;
+  price_change_pct?: number;
+  dividends?: number;
+  payments?: { date: string; per_share: number; amount: number }[];
+}
+
+export interface IncomeTest {
+  months: number;
+  start: string;
+  end: string;
+  tax_rate: number;
+  invested: number;
+  value_now: number;
+  dividends: number;
+  price_change_pct: number | null;
+  total_return_pct: number | null;
+  goal: number;
+  goal_met_pct: number | null;
+  per_month: { month: string; amount: number }[];
+  companies: IncomeTestCompany[];
+  tested: number;
+  missing: number;
+}
+
 export interface IncomeOption {
   symbol: string;
   name: string;

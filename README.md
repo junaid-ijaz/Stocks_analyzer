@@ -26,6 +26,8 @@ Analysis of all Pakistan Stock Exchange companies (or only the KSE-100 or KSE-30
 - **Portfolio check-up**: for signed-in users' own shares: spread, valuation, health, what-if scenarios and related news.
 - **Dividend income planner** (`/dividends`): for an income a month, quarter or year, how much to invest and in which
   steady dividend payers, after dividend tax. Rules: `backend/app/analysis/income.py`. Information, not advice.
+  "Test this plan on the past" buys the same picks 6 months, 1, 2 or 3 years ago and shows the dividends they paid
+  and what the shares are worth now (`backend/app/analysis/income_backtest.py`, `/api/income-backtest`).
 - **News mood** (home page and `/news`): whether the headlines since the last close lean positive or negative for the next
   session, weighted by how much of the KSE-100 each story touches. The call is fixed at the open and scored against the
   KSE-100's opening move (`backend/app/analysis/news_mood.py`, `backend/app/market_mood.py`). Never used in valuations.

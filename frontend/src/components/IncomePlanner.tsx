@@ -7,6 +7,7 @@ import type { IncomeOption, IncomePeriod, IncomePlan, TaxStatus } from "@/lib/ap
 import { fmt, gradeColor } from "@/lib/format";
 import { searchCompanies, splitName } from "@/lib/search";
 import { ValuationBadge } from "./Badge";
+import IncomeBacktest from "./IncomeBacktest";
 import Modal from "./Modal";
 import { Card } from "./StockCards";
 
@@ -194,6 +195,7 @@ function Result({ plan: p, choose }: { plan: IncomePlan; choose: Choose }) {
 
       <Picks plan={p} choose={choose} />
       {p.period !== "year" && <Calendar plan={p} />}
+      <IncomeBacktest plan={p} />
       <HowWeChose plan={p} />
       <p className="text-xs leading-relaxed text-zinc-500">
         Amounts use today&apos;s prices and are rounded to whole shares. Dividend tax is withheld by the company; most pay 15% for people on the FBR&apos;s active taxpayer list and 30% for others, but a few differ and the rates change with budgets. Zakat may also be deducted unless you have filed an exemption. Brokers charge a small fee to buy shares.
