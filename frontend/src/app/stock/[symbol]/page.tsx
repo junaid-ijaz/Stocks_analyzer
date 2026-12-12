@@ -110,7 +110,7 @@ async function Stock({ params }: { params: PageProps<"/stock/[symbol]">["params"
       </nav>
 
       <BuyingCard key={c.symbol} buying={o.buying} fairValue={data.valuation.fair_value} price={c.price} />
-      <TargetCard targets={o.targets} />
+      <TargetCard targets={o.targets} symbol={c.symbol} price={c.price} />
 
       <Card id="chart" title="Price history">
         <PriceChart key={c.symbol} symbol={c.symbol} fairValue={data.valuation.fair_value} />

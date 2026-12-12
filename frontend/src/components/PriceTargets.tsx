@@ -1,17 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { Buying, Targets } from "@/lib/api";
 import { changeColor, fmt, pct } from "@/lib/format";
 import type { TermKey } from "@/lib/glossary";
 import Explain from "./Explain";
+import TargetChart from "./charts/TargetChart";
 import { Card } from "./StockCards";
 
-export function TargetCard({ targets }: { targets: Targets | null }) {
+const VIEWS = { chart: "Chart", table: "Table" };
+type View = keyof typeof VIEWS;
+const VIEW_KEY = "target-view";
+const VIEW_EVENT = "target-view-change";
+
+// The choice is kept in the browser and used on every stock page; the chart until someone picks the table.
+function subscribe(changed: () => void) {
+  window.addEventListener(VIEW_EVENT, changed);
+  window.addEventListener("storage", changed);
+  return () => {
+    window.removeEventListener(VIEW_EVENT, changed);
+    window.removeEventListener("storage", changed);
+  };
+}
+function savedView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "table" ? "table" : "chart";
+  } catch {
+    return "chart"; // storage blocked
+  }
+}
+function chooseView(v: View) {
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {}
+  window.dispatchEvent(new Event(VIEW_EVENT));
+}
+
+export function TargetCard({ targets, symbol, price }: { targets: Targets | null; symbol: string; price: number | null }) {
+  const view = useSyncExternalStore(subscribe, savedView, () => "chart" as View);
+  const toggle = targets && (
+    <div role="group" aria-label="Show as" className="flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium">
+      {(Object.keys(VIEWS) as View[]).map((v) => (
+        <button key={v} type="button" aria-pressed={view === v} onClick={() => chooseView(v)} className={`cursor-pointer rounded-md px-3 py-1.5 ${view === v ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900"}`}>{VIEWS[v]}</button>
+      ))}
+    </div>
+  );
   return (
-    <Card id="targets" title={<>12-month target price<Explain term="target" /></>}>
+    <Card id="targets" title={<>12-month target price<Explain term="target" /></>} aside={toggle}>
       {targets ? (
         <>
+          {view === "chart" ? (
+            <>
+              <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600" aria-label="Legend">
+                <li className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#257de0]" />Price, last 12 months</li>
+                <li className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-[#059669]" />Bullish</li>
+                <li className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-[#27272a]" />Base case</li>
+                <li className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-[#e11d48]" />Bearish</li>
+                <li className="flex items-center gap-1.5"><span className="h-3 w-4 rounded-sm bg-zinc-400/25" />Likely range</li>
+              </ul>
+              <TargetChart symbol={symbol} price={price} targets={targets} />
+            </>
+          ) : (
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-zinc-500">
               <tr><th className="pb-2 font-normal">Scenario</th><th className="pb-2 text-right font-normal">Target</th><th className="pb-2 text-right font-normal">Price change</th><th className="pb-2 text-right font-normal">With dividends</th></tr>
@@ -27,6 +76,7 @@ export function TargetCard({ targets }: { targets: Targets | null }) {
               ))}
             </tbody>
           </table>
+          )}
           <p className="mt-3 text-sm text-zinc-600">
             {targets.dividend ? `Dividends assume Rs ${fmt(targets.dividend)} a share, the same as the last 12 months. ` : "No dividend is assumed. "}
             These are model estimates, not guaranteed returns.
