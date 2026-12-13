@@ -72,6 +72,21 @@ with `?analytics=test`.
 
 Tests: `cd backend && uv run pytest`.
 
+## Deploy
+
+Production runs on the `shared-ue1` EC2 server (us-east-1): the API as the `fairlight-api` service on
+127.0.0.1:8010, the website as `fairlight-web` on 127.0.0.1:3010, with Caddy in front for HTTPS
+(fairlightvalue.com, fairlight.msn72.com, api.fairlightvalue.com). From your machine, with the AWS CLI logged in:
+
+```bash
+deploy/deploy.sh backend    # or: frontend, all
+```
+
+It builds locally, uploads through the private S3 bucket `fairlightvalue-deploy-204648514809`, and installs over
+SSM, so no SSH is needed. The server's `backend/.env` and `backend/data/` (the database) are never overwritten; edit
+`.env` on the server and run `sudo systemctl restart fairlight-api`. Logs: `journalctl -u fairlight-api -f`
+(or `fairlight-web`). The previous website build is kept in `/home/ubuntu/fairlight/frontend.prev` for rollback.
+
 ## How it works
 
 ```
