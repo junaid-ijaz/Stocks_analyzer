@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import LatestNews from "@/components/LatestNews";
@@ -16,6 +17,31 @@ const GROUPS: { key: Group; label: string }[] = [
   { key: "kse100", label: "KSE-100" },
   { key: "kse30", label: "KSE-30" },
 ];
+
+const GROUP_META: Record<Group, { title: string; description: string; canonical: string }> = {
+  all: {
+    title: "PSX stocks: fair value, health score and dividends",
+    description: "Every Pakistan Stock Exchange company with an estimated fair value, a financial health score out of 100 and its dividends, explained in plain language. Find undervalued and strong PSX stocks.",
+    canonical: "/",
+  },
+  kse100: {
+    title: "KSE-100 stocks: fair value and health score",
+    description: "All 100 KSE-100 index companies with an estimated fair value, financial health score and dividend yield. See which KSE-100 stocks look undervalued today.",
+    canonical: "/?group=kse100",
+  },
+  kse30: {
+    title: "KSE-30 stocks: fair value and health score",
+    description: "The 30 KSE-30 index companies with an estimated fair value, financial health score and dividend yield, explained in plain language.",
+    canonical: "/?group=kse30",
+  },
+};
+
+export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
+  const { group } = await searchParams;
+  const meta = GROUP_META[GROUPS.find((g) => g.key === group)?.key ?? "all"];
+  // absolute: the home page title stands alone, without the " · Fairlight Value" template.
+  return { title: { absolute: `${meta.title} · Fairlight Value` }, description: meta.description, alternates: { canonical: meta.canonical } };
+}
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (

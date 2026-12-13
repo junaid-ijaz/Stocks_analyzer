@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   description: "Fair values, financial health, dividends and news for every Pakistan Stock Exchange company, explained in plain language.",
   applicationName: "Fairlight Value",
   openGraph: { siteName: "Fairlight Value", type: "website", locale: "en_PK" },
+  twitter: { card: "summary_large_image" },
 };
 
 /** A rising light over a horizon: fair value, seen clearly. */

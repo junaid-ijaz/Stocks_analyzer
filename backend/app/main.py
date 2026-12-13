@@ -231,6 +231,16 @@ async def search():
     return await service.search_list()
 
 
+@app.get("/api/stocks/{symbol}/summary")
+async def stock_summary(symbol: str):
+    """A company's headline figures, for page titles, search results and share images. Fast: read
+    from the market table kept ready in memory, at the default required return, never from PSX."""
+    row = await service.stock_summary(clean_symbol(symbol))
+    if row is None:
+        raise HTTPException(404, f"No listed company {symbol.upper()}")
+    return row
+
+
 @app.get("/api/stocks/{symbol}")
 async def stock(symbol: str, background: BackgroundTasks, r: RequiredReturn):
     symbol = clean_symbol(symbol)
