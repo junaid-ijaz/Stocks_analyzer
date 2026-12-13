@@ -9,7 +9,9 @@ import type { Group, PricesStatus } from "@/lib/api";
  * getting prices from PSX, then working the analysis out again, then done (or what went wrong).
  *
  * The server sends the stored prices at once and, if they are a few minutes old, fetches newer
- * ones in the background (updating: true). Then this waits for them and shows them when they land.
+ * ones in the background (updating: true). The server tells this page over a live connection
+ * (server-sent events) as soon as new prices are ready, with the page already worked out for them;
+ * if that connection can't be made, it asks every few seconds instead.
  */
 
 type Step =
@@ -51,8 +53,27 @@ export default function PricesBar({ group, initial }: { group: Group; initial: P
     return () => clearTimeout(id);
   }, [shown.kind]);
 
-  // A background update is under way: wait for it.
-  const waiting = step.kind === "fetching" && !step.asked;
+  // Live connection: the server says when new prices are ready (and on connecting, how things stand).
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const source = new EventSource(`/api/market/stream?group=${group}`);
+    source.onopen = () => setLive(true);
+    source.onerror = () => setLive(false); // the browser reconnects by itself; meanwhile polling takes over
+    source.addEventListener("prices", (e) => {
+      const next: PricesStatus = JSON.parse((e as MessageEvent<string>).data);
+      if (next.as_of && next.as_of !== shownAsOf.current) return showNewPrices(next);
+      setStatus(next);
+      setStep((s) => {
+        if (s.kind === "idle" && next.updating) return { kind: "fetching", asked: false };
+        if (s.kind === "fetching" && !s.asked && !next.updating) return { kind: "idle" }; // nothing newer, or PSX failed
+        return s;
+      });
+    });
+    return () => source.close();
+  }, [group, showNewPrices]);
+
+  // A background update is under way and there's no live connection: ask every few seconds.
+  const waiting = step.kind === "fetching" && !step.asked && !live;
   useEffect(() => {
     if (!waiting) return;
     const started = Date.now();
@@ -60,7 +81,7 @@ export default function PricesBar({ group, initial }: { group: Group; initial: P
     const id = setInterval(async () => {
       if (Date.now() - started > GIVE_UP_MS) return finish({ kind: "idle" });
       try {
-        const res = await fetch(`/api/market/prices?group=${group}`, { cache: "no-store" });
+        const res = await fetch("/api/market/prices", { cache: "no-store" });
         if (!res.ok || stopped) return;
         const next: PricesStatus = await res.json();
         if (next.as_of !== shownAsOf.current) {
@@ -90,7 +111,7 @@ export default function PricesBar({ group, initial }: { group: Group; initial: P
   async function refresh() {
     setStep({ kind: "fetching", asked: true });
     try {
-      const res = await fetch(`/api/market/prices?group=${group}`, { method: "POST", cache: "no-store" });
+      const res = await fetch("/api/market/prices", { method: "POST", cache: "no-store" });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setStep({ kind: "error", message: res.status === 502 ? "PSX isn't answering right now." : (body.detail ?? `Something went wrong (error ${res.status}).`) });
@@ -100,7 +121,8 @@ export default function PricesBar({ group, initial }: { group: Group; initial: P
       if (next.as_of !== shownAsOf.current) return showNewPrices(next);
       setStatus(next);
       setWait(next.refresh_in_seconds);
-      setStep({ kind: "done" });
+      // Unless the live connection brought these prices first and the page is already being redone.
+      setStep((s) => (s.kind === "fetching" ? { kind: "done" } : s));
     } catch {
       setStep({ kind: "error", message: "You seem to be offline." });
     }

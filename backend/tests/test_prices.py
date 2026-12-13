@@ -145,3 +145,107 @@ def test_market_overview_reuses_work_until_data_changes(monkeypatch):
     db.bump_data_version()  # e.g. a company's page was loaded again
     out = asyncio.run(service.market_overview("all", 0.15))
     assert len(calls) == 2 and out["prices"]["updating"] is False
+
+
+def test_index_page_parsed_once_per_copy(monkeypatch):
+    calls = []
+    real = psx.parse_index
+
+    def counting(html):
+        calls.append(1)
+        return real(html)
+
+    monkeypatch.setattr(psx, "parse_index", counting)
+    monkeypatch.setattr(psx, "_parsed", {})
+    html = open("tests/fixtures/index_KSE100.html").read()
+    db.put_cached_page(psx.BASE_URL + "/indices/KSE100", html)
+    a = asyncio.run(psx.get_index("KSE100"))
+    b = asyncio.run(psx.get_index("KSE100"))
+    assert a == b and a is not b and len(calls) == 1
+
+
+def test_new_prices_rebuild_tables_then_tell_open_pages(monkeypatch):
+    from app import live
+    from app.parser import IndexRow
+
+    built = []
+
+    async def index(_, **__):
+        return [IndexRow("AAA", "A", 10.0, 10.0, 0.0, 0.0, 1.0, 0.0, 100.0)]
+
+    def rows(r, shariah, required):
+        built.append(required)
+        return [{"symbol": "AAA"}]
+
+    monkeypatch.setattr(psx, "get_index", index)
+    monkeypatch.setattr(service, "_market_rows", rows)
+    monkeypatch.setattr(service, "_market_cache", {})
+    monkeypatch.setattr(service, "_stale_groups", set())
+    monkeypatch.setattr(service, "SETTLE_SECONDS", 0)
+
+    async def run():
+        monkeypatch.setattr(service, "_rebuild_now", asyncio.Event())
+        page = live.subscribe()
+        keeper = asyncio.create_task(service.keep_markets_ready())
+        first = [await asyncio.wait_for(page.get(), 1) for _ in service.GROUPS]  # all built at startup
+        built.clear()
+        db.put_cached_page(psx.BASE_URL + psx.index_path("KSE30"), "new prices")  # fresh KSE-30 prices landed
+        service._on_fetch(psx.index_path("KSE30"))
+        message = await asyncio.wait_for(page.get(), 1)
+        keeper.cancel()
+        live.unsubscribe(page)
+        return first, message
+
+    first, message = asyncio.run(run())
+    assert sorted(m["group"] for m in first) == sorted(service.GROUPS)
+    assert message["group"] == "kse30" and "as_of" in message["prices"]
+    # Only KSE-30 was built again, and before telling anyone, so the page's reload finds it ready.
+    assert built == [settings.cost_of_equity]
+
+
+def test_stream_sends_current_state_then_its_groups_changes(monkeypatch):
+    from app import live, main
+
+    async def run():
+        resp = await main.market_stream("kse30")
+        events = resp.body_iterator
+        assert (await anext(events)).startswith("retry:")
+        now = await anext(events)
+        live.publish({"group": "all", "prices": {"as_of": "other group"}})
+        live.publish({"group": "kse30", "prices": {"as_of": "x"}})
+        nxt = await asyncio.wait_for(anext(events), 1)
+        await events.aclose()
+        return now, nxt, live.listening()
+
+    now, nxt, left = asyncio.run(run())
+    assert now.startswith("event: prices\ndata: {") and '"market_closed"' in now
+    assert nxt == 'event: prices\ndata: {"as_of": "x"}\n\n'
+    assert left == 0  # a closed page stops listening
+
+
+def test_groups_take_prices_from_all_shares_and_weights_from_their_own_page(monkeypatch):
+    from app.parser import IndexRow
+
+    pages = {
+        "ALLSHR": [IndexRow("AAA", "A", 9.0, 10.0, 1.0, 11.1, 0.5, 100.0, 1e6), IndexRow("BBB", "B", 5.0, 5.0, 0.0, 0.0, 0.1, 50.0, 1e5)],
+        # The KSE-30 page is hours old: old price, but it has the weight in KSE-30.
+        "KSE30": [IndexRow("AAA", "A", 9.0, 9.0, 0.0, 0.0, 30.0, 1.0, 1e6)],
+    }
+
+    async def index(name, **__):
+        return pages[name]
+
+    monkeypatch.setattr(psx, "get_index", index)
+    [row] = asyncio.run(service.group_rows("kse30"))
+    assert (row.symbol, row.price, row.change_pct, row.weight_pct) == ("AAA", 10.0, 11.1, 30.0)
+    assert [r.symbol for r in asyncio.run(service.group_rows("all"))] == ["AAA", "BBB"]
+
+
+def test_new_prices_make_every_group_stale_but_members_only_their_own(monkeypatch):
+    monkeypatch.setattr(service, "_stale_groups", set())
+    monkeypatch.setattr(service, "_rebuild_now", asyncio.Event())
+    service._on_fetch(service.PRICES_PATH)
+    assert service._stale_groups == set(service.GROUPS)
+    service._stale_groups.clear()
+    service._on_fetch(psx.index_path("KSE100"))
+    assert service._stale_groups == {"kse100"}

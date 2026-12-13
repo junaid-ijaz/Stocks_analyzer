@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import replace
 from datetime import datetime, time, timedelta, timezone
 from time import monotonic
 from typing import Any
 
 from starlette.concurrency import run_in_threadpool
 
-from . import db, fundamentals, insiders, psx
+from . import db, fundamentals, insiders, live, psx
 from .analysis.dividends import dividend_summary, read_letters
 from .analysis.news import analyse_news, claude_available
 from .analysis.common import PKT, pct_change, price_is_old, restate_eps, year_series
@@ -121,13 +122,31 @@ _market_cache: dict[tuple[str, float], tuple[tuple[Any, ...], float, list[dict[s
 MARKET_CACHE_SECONDS = 10 * 60  # a backstop: changes are normally noticed by the key
 
 
+# Every price comes from the all-shares page, which lists every company: one fetch, one
+# "prices as of" time for all groups. The KSE-100 and KSE-30 pages only say who is in them and
+# with what weight; members change twice a year, so those pages are fetched every few hours.
+PRICES_PATH = psx.index_path(GROUPS["all"])
+MEMBERS_MAX_AGE_MINUTES = 6 * 60
+
+
+async def group_rows(group: str) -> list[IndexRow]:
+    """Today's rows for a group: prices from the all-shares page, members and weights from the group's own."""
+    prices = await psx.get_index(GROUPS["all"], stale_ok=True)
+    if group == "all":
+        return prices
+    by_symbol = {r.symbol: r for r in prices}
+    members = await psx.get_index(GROUPS[group], stale_ok=True, max_age_minutes=MEMBERS_MAX_AGE_MINUTES)
+    # The group's own row stands in for a company missing from the all-shares page (shouldn't happen).
+    return [replace(by_symbol[m.symbol], weight_pct=m.weight_pct) if m.symbol in by_symbol else m for m in members]
+
+
 async def market_overview(group: str, required: float) -> dict[str, Any]:
-    # Noted before reading, so prices that land in between can't be stored under the newer time.
-    prices_time, data_version = psx.fetched_at(psx.index_path(GROUPS[group])), db.data_version
+    # Noted before reading, so data that lands in between can't be stored under the newer times.
+    made_from_times = (psx.fetched_at(PRICES_PATH), psx.fetched_at(psx.index_path(GROUPS[group])), db.data_version)
     # Stored prices straight away, even if a few minutes old; fresher ones are fetched meanwhile.
-    rows = await psx.get_index(GROUPS[group], stale_ok=True)
+    rows = await group_rows(group)
     shariah = await shariah_symbols()
-    made_from = (prices_time, shariah is None, data_version)
+    made_from = (*made_from_times, shariah is None)
     cached = _market_cache.get((group, required))
     if cached and cached[0] == made_from and monotonic() - cached[1] < MARKET_CACHE_SECONDS:
         stocks = cached[2]
@@ -141,7 +160,7 @@ async def market_overview(group: str, required: float) -> dict[str, Any]:
         "stocks": stocks,
         "loaded": sum(1 for r in stocks if "valuation_label" in r),
         "refresh": refresh_state,
-        "prices": prices_status(group),
+        "prices": prices_status(),
     }
 
 
@@ -152,36 +171,85 @@ def prices_closed(now: datetime | None = None) -> bool:
     return now.weekday() >= 5 or not (PRICES_START <= now.time() < PRICES_SETTLED_AFTER)
 
 
-def prices_status(group: str) -> dict[str, Any]:
-    """How fresh a group's prices are, for the "prices as of" line and its refresh button."""
-    path = psx.index_path(GROUPS[group])
-    fetched = psx.fetched_at(path)
+def prices_status() -> dict[str, Any]:
+    """How fresh the prices are (the same for every group), for the "prices as of" line and its button."""
+    fetched = psx.fetched_at(PRICES_PATH)
     wait = 0.0
     if fetched is not None:
         wait = max(0.0, PRICE_REFRESH_COOLDOWN_SECONDS - (datetime.now(timezone.utc) - fetched).total_seconds())
     return {
         "as_of": fetched.isoformat() if fetched else None,
-        "updating": psx.updating(path),
+        "updating": psx.updating(PRICES_PATH),
         "market_closed": prices_closed(),
         "refresh_in_seconds": round(wait),
     }
 
 
-async def refresh_prices(group: str) -> dict[str, Any]:
-    """Fetch a group's prices now, when someone asks. At most once a minute, to be polite to PSX."""
-    fetched = await psx.refresh(psx.index_path(GROUPS[group]), PRICE_REFRESH_COOLDOWN_SECONDS)
-    return {"fetched": fetched, **prices_status(group)}
+async def refresh_prices() -> dict[str, Any]:
+    """Fetch the latest prices now, when someone asks. At most once a minute, to be polite to PSX."""
+    fetched = await psx.refresh(PRICES_PATH, PRICE_REFRESH_COOLDOWN_SECONDS)
+    return {"fetched": fetched, **prices_status()}
+
+
+# Building the market tables ahead of time: as soon as new prices land or company data
+# changes, so no visitor waits for the work, then telling open pages (live.py).
+_stale_groups: set[str] = set()
+_rebuild_now = asyncio.Event()
+DATA_REBUILD_SECONDS = 60  # company data changes in bursts (e.g. the full reload): rebuild at most this often for it
+SETTLE_SECONDS = 0.5  # gather a burst of changes into one rebuild
+
+
+def _on_fetch(path: str) -> None:
+    """psx.fetch_listeners: an index page's fetch has ended (new data, or a failure to report)."""
+    if path in (PRICES_PATH, psx.index_path(SHARIAH_INDEX)):
+        _mark_stale(*GROUPS)  # every group's prices or Shariah flags
+    else:
+        _mark_stale(*(g for g, index in GROUPS.items() if path == psx.index_path(index)))  # one group's members
+
+
+def _mark_stale(*groups: str) -> None:
+    if groups:
+        _stale_groups.update(groups)
+        _rebuild_now.set()
+
+
+psx.fetch_listeners.append(_on_fetch)
+
+
+async def keep_markets_ready() -> None:
+    """Rebuild the market tables (default required return) whenever their data changes, then tell open pages.
+    People who chose their own required return get theirs built on their first visit, as before."""
+    built_from = None
+    _mark_stale(*GROUPS)  # build them all at startup, before anyone visits
+    while True:
+        try:
+            await asyncio.wait_for(_rebuild_now.wait(), DATA_REBUILD_SECONDS)
+        except TimeoutError:
+            pass
+        _rebuild_now.clear()
+        await asyncio.sleep(SETTLE_SECONDS)
+        if db.data_version != built_from:
+            _stale_groups.update(GROUPS)
+        built_from = db.data_version
+        groups = sorted(_stale_groups)
+        _stale_groups.clear()
+        for group in groups:
+            try:
+                await market_overview(group, settings.cost_of_equity)
+            except Exception as exc:  # PSX down and nothing stored: pages keep what they show
+                log.warning("building %s market table: %s", group, exc)
+            live.publish({"group": group, "prices": prices_status()})
 
 
 async def keep_prices_fresh() -> None:
-    """While PSX trades, fetch each group's prices every few minutes, so visitors find them fresh."""
+    """While PSX trades, fetch the prices every few minutes, so visitors find them fresh.
+    One page has them all; the group pages (members) are fetched when they are hours old, on a visit."""
     while True:
         if not prices_closed():
-            for index in GROUPS.values():
-                try:
-                    await psx.refresh(psx.index_path(index), settings.index_cache_minutes * 60 - 30)
-                except psx.PSXError as exc:
-                    log.warning("keeping %s fresh: %s", index, exc)
+            try:
+                await psx.refresh(PRICES_PATH, settings.index_cache_minutes * 60 - 30)
+            except psx.PSXError as exc:
+                log.warning("keeping prices fresh: %s", exc)
         await asyncio.sleep(settings.index_cache_minutes * 60)
 
 

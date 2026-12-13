@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 from datetime import datetime
@@ -9,9 +10,10 @@ from typing import Annotated, Literal
 
 from fastapi import BackgroundTasks, Cookie, Depends, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import accounts, alerts, db, history, insiders, market_mood, market_news, psx, service, track_record
+from . import accounts, alerts, db, history, insiders, live, market_mood, market_news, psx, service, track_record
 from .analysis.dividends import read_letters, stored_letters
 from .analysis.common import PKT
 from .config import settings
@@ -34,7 +36,7 @@ SYMBOL = re.compile(r"^[A-Z0-9]{1,12}$")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.conn()
-    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news()), asyncio.create_task(track_record.keep_record()), asyncio.create_task(market_mood.keep_score()), asyncio.create_task(service.keep_prices_fresh())]
+    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news()), asyncio.create_task(track_record.keep_record()), asyncio.create_task(market_mood.keep_score()), asyncio.create_task(service.keep_prices_fresh()), asyncio.create_task(service.keep_markets_ready())]
     yield
     for task in tasks:
         task.cancel()
@@ -85,16 +87,49 @@ async def market(r: RequiredReturn, group: Literal["all", "kse100", "kse30"] = "
 
 
 @app.get("/api/market/prices")
-async def market_prices(group: Literal["all", "kse100", "kse30"] = "all"):
-    """How fresh a group's prices are, and whether newer ones are on the way."""
-    return service.prices_status(group)
+async def market_prices():
+    """How fresh the prices are (the same for every group), and whether newer ones are on the way."""
+    return service.prices_status()
+
+
+@app.get("/api/market/stream")
+async def market_stream(group: Literal["all", "kse100", "kse30"] = "all"):
+    """Server-sent events: the group's price status now, then again each time new prices are ready."""
+
+    async def events():
+        queue = live.subscribe()
+        try:
+            yield "retry: 5000\n\n"  # reconnect after 5s if the connection drops
+            yield sse(service.prices_status())
+            while True:
+                try:
+                    message = await asyncio.wait_for(queue.get(), KEEP_ALIVE_SECONDS)
+                except TimeoutError:
+                    yield ": still here\n\n"  # stops proxies closing a quiet connection
+                    continue
+                if message["group"] == group:
+                    yield sse(message["prices"])
+        finally:
+            live.unsubscribe(queue)
+
+    # Each event must reach the browser at once. no-transform: compression (in Next.js, or a proxy)
+    # would otherwise hold events back to compress them together. X-Accel-Buffering: same, for proxies.
+    headers = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}
+    return StreamingResponse(events(), media_type="text/event-stream", headers=headers)
+
+
+KEEP_ALIVE_SECONDS = 20
+
+
+def sse(data: dict) -> str:
+    return f"event: prices\ndata: {json.dumps(data)}\n\n"
 
 
 @app.post("/api/market/prices")
-async def refresh_market_prices(group: Literal["all", "kse100", "kse30"] = "all"):
-    """Fetch the latest prices from PSX now (at most once a minute)."""
+async def refresh_market_prices():
+    """Fetch the latest prices from PSX now, for every group (at most once a minute)."""
     try:
-        return await service.refresh_prices(group)
+        return await service.refresh_prices()
     except psx.PSXError as exc:
         raise HTTPException(502, f"Couldn't reach PSX for the latest prices: {exc}")
 

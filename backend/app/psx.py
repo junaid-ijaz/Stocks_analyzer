@@ -6,6 +6,7 @@ import asyncio
 import logging
 import re
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 
 import httpx
@@ -92,10 +93,19 @@ def _fetch_shared(path: str, urgent: bool) -> asyncio.Task[str]:
     return task
 
 
+# Told the path whenever a fetch of a page ends, whether it worked or not (see service.py).
+fetch_listeners: list[Callable[[str], None]] = []
+
+
 def _finished(path: str, task: asyncio.Task[str]) -> None:
-    _inflight.pop(path, None)
+    _inflight.pop(path, None)  # first, so listeners see it is no longer updating
     if not task.cancelled() and (exc := task.exception()) is not None:
         log.warning("fetching %s failed: %s", path, exc)  # also seen by whoever awaited it
+    for listener in fetch_listeners:
+        try:
+            listener(path)
+        except Exception:
+            log.exception("fetch listener failed for %s", path)
 
 
 async def _fetch_and_store(path: str, urgent: bool) -> str:
@@ -173,6 +183,9 @@ async def get_company(symbol: str) -> CompanyPage:
     return page
 
 
+_parsed: dict[str, tuple[int, list[IndexRow]]] = {}
+
+
 def index_path(index: str) -> str:
     return f"/indices/{index}"
 
@@ -180,8 +193,14 @@ def index_path(index: str) -> str:
 async def get_index(index: str = "KSE100", *, stale_ok: bool = False, max_age_minutes: int | None = None) -> list[IndexRow]:
     """An index's members and today's prices. stale_ok: see fetch (for pages people look at,
     not for alerts or scoring, which need the latest prices)."""
-    html = await fetch(index_path(index), max_age_minutes or settings.index_cache_minutes, stale_ok=stale_ok, urgent=True)
-    rows = parse_index(html)
+    path = index_path(index)
+    html = await fetch(path, max_age_minutes or settings.index_cache_minutes, stale_ok=stale_ok, urgent=True)
+    # Parsing a long index page is slow enough to matter on every visit: parse each copy once.
+    key = hash(html)
+    parsed = _parsed.get(path)
+    if parsed is None or parsed[0] != key:
+        parsed = _parsed[path] = (key, parse_index(html))
+    rows = list(parsed[1])
     if not rows:
         raise PSXError(f"No constituents parsed for index {index}")
     return rows
