@@ -14,7 +14,7 @@ export default function HeaderAccount() {
   const menu = useRef<HTMLDivElement>(null);
 
   if (!me) return <div className="h-9 w-9 shrink-0" />;
-  if (!me.user) return <button type="button" onClick={() => signIn()} className="shrink-0 cursor-pointer rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">Sign in</button>;
+  if (!me.user) return <button type="button" onClick={() => signIn()} className="shrink-0 cursor-pointer rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700 sm:px-4">Sign in</button>;
 
   const reached = me.alerts.filter((a) => a.triggered_at);
   const fresh = reached.filter(isNew).length;

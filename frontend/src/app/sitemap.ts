@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL, allCompanies } from "@/lib/seo";
+import { TOOLS } from "@/lib/tools";
 
 /**
  * Every page search engines should know about: the main pages and one page per listed company.
@@ -10,9 +11,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: SITE_URL, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/?group=kse100`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/?group=kse30`, changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE_URL}/dividends`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/tools`, changeFrequency: "monthly", priority: 0.8 },
+    ...TOOLS.map((t) => ({ url: `${SITE_URL}${t.href}`, changeFrequency: "weekly" as const, priority: 0.9 })),
     { url: `${SITE_URL}/news`, changeFrequency: "hourly", priority: 0.7 },
-    { url: `${SITE_URL}/portfolio`, changeFrequency: "monthly", priority: 0.5 },
   ];
   let companies: Awaited<ReturnType<typeof allCompanies>> = [];
   try {
