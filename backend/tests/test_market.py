@@ -22,10 +22,10 @@ def test_search_list(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "_conn", None)
     db.save_snapshot("AAA", "X", {"symbol": "AAA", "name": "Alpha", "sector": "X", "price": 9.0, "market_cap": 500.0})
 
-    async def index(_):
+    async def index(_, **__):
         return [IndexRow("BBB", "Beta", 10.0, 5.0, 0.0, 1.5, 1.0, 0.0, 100.0)]
 
-    async def down(_):
+    async def down(_, **__):
         raise psx.PSXError("down")
 
     monkeypatch.setattr(psx, "get_index", index)

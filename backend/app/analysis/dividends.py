@@ -215,6 +215,7 @@ async def read_letters(page: CompanyPage, use_claude: bool, limit: int = 5) -> i
             "INSERT OR REPLACE INTO dividend_letters (url, symbol, read_at, data) VALUES (?, ?, ?, ?)",
             (a.url, page.symbol, db.now_iso(), json.dumps(result)),
         )
+        db.bump_data_version()
         read += 1
     return read
 

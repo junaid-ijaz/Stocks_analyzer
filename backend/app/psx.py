@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import time
+from datetime import datetime, timezone
 
 import httpx
 
 from . import db
 from .config import settings
 from .parser import BASE_URL, CompanyPage, IndexRow, parse_company, parse_index
+
+log = logging.getLogger(__name__)
 
 _client: httpx.AsyncClient | None = None
 _lock = asyncio.Lock()
@@ -33,28 +37,102 @@ def client() -> httpx.AsyncClient:
     return _client
 
 
-async def fetch(path: str, max_age_minutes: int) -> str:
+async def fetch(path: str, max_age_minutes: int, *, stale_ok: bool = False, urgent: bool = False) -> str:
+    """A PSX page, from the stored copy while it is younger than max_age_minutes.
+
+    stale_ok: when the stored copy is older, return it at once and fetch a fresh
+    one in the background, so a visitor never waits on PSX for prices.
+    urgent: go ahead of background work (the company-by-company refresh) in the queue.
+    """
     url = BASE_URL + path
-    cached = db.get_cached_page(url, max_age_minutes)
+    cached = db.get_cached_page_any_age(url)
     if cached is not None:
-        return cached
+        body, fetched_at = cached
+        if _age_seconds(fetched_at) < max_age_minutes * 60:
+            return body
+        if stale_ok:
+            _fetch_shared(path, urgent)
+            return body
+    # Shielded: a visitor leaving mustn't cancel a fetch others are waiting on too.
+    return await asyncio.shield(_fetch_shared(path, urgent))
 
-    global _last_request
-    async with _lock:  # one request at a time, spaced out
-        wait = settings.request_delay_seconds - (time.monotonic() - _last_request)
-        if wait > 0:
-            await asyncio.sleep(wait)
-        try:
-            resp = await client().get(path)
-        finally:
-            _last_request = time.monotonic()
 
+async def refresh(path: str, min_age_seconds: float) -> bool:
+    """Fetch a page now, unless the stored copy is younger than min_age_seconds. True if fetched."""
+    fetched_at = db.cached_page_time(BASE_URL + path)
+    if fetched_at is not None and _age_seconds(fetched_at) < min_age_seconds:
+        return False
+    await asyncio.shield(_fetch_shared(path, urgent=True))
+    return True
+
+
+def fetched_at(path: str) -> datetime | None:
+    return db.cached_page_time(BASE_URL + path)
+
+
+def updating(path: str) -> bool:
+    """True while a fresh copy of the page is being fetched."""
+    return path in _inflight
+
+
+def _age_seconds(t: datetime) -> float:
+    return (datetime.now(timezone.utc) - t).total_seconds()
+
+
+# One fetch per page at a time: everyone who wants it waits on the same one.
+_inflight: dict[str, asyncio.Task[str]] = {}
+
+
+def _fetch_shared(path: str, urgent: bool) -> asyncio.Task[str]:
+    task = _inflight.get(path)
+    if task is None:
+        task = asyncio.create_task(_fetch_and_store(path, urgent))
+        _inflight[path] = task
+        task.add_done_callback(lambda t: _finished(path, t))
+    return task
+
+
+def _finished(path: str, task: asyncio.Task[str]) -> None:
+    _inflight.pop(path, None)
+    if not task.cancelled() and (exc := task.exception()) is not None:
+        log.warning("fetching %s failed: %s", path, exc)  # also seen by whoever awaited it
+
+
+async def _fetch_and_store(path: str, urgent: bool) -> str:
+    resp = await _get(path, urgent)
     if resp.status_code == 404:
         raise PSXError(f"Not found on PSX: {path}")
     if resp.status_code != 200:
         raise PSXError(f"PSX returned HTTP {resp.status_code} for {path}")
-    db.put_cached_page(url, resp.text)
+    db.put_cached_page(BASE_URL + path, resp.text)
     return resp.text
+
+
+_urgent_waiting = 0
+
+
+async def _get(path: str, urgent: bool = False) -> httpx.Response:
+    """One request at a time, spaced out to be polite to PSX. Urgent ones skip the queue."""
+    global _last_request, _urgent_waiting
+    if urgent:
+        _urgent_waiting += 1
+    try:
+        while True:
+            async with _lock:
+                if urgent or not _urgent_waiting:
+                    wait = settings.request_delay_seconds - (time.monotonic() - _last_request)
+                    if wait > 0:
+                        await asyncio.sleep(wait)
+                    try:
+                        return await client().get(path)
+                    except httpx.HTTPError as exc:
+                        raise PSXError(f"Could not reach PSX: {exc}") from exc
+                    finally:
+                        _last_request = time.monotonic()
+            await asyncio.sleep(0.05)  # an urgent request is waiting: let it have the lock
+    finally:
+        if urgent:
+            _urgent_waiting -= 1
 
 
 MAX_PDF_BYTES = 25 * 1024 * 1024
@@ -81,15 +159,7 @@ async def fetch_image(name: str) -> bytes:
 
 
 async def _download(path: str) -> httpx.Response:
-    global _last_request
-    async with _lock:
-        wait = settings.request_delay_seconds - (time.monotonic() - _last_request)
-        if wait > 0:
-            await asyncio.sleep(wait)
-        try:
-            resp = await client().get(path)
-        finally:
-            _last_request = time.monotonic()
+    resp = await _get(path)
     if resp.status_code != 200:
         raise PSXError(f"PSX returned HTTP {resp.status_code} for {path}")
     return resp
@@ -103,8 +173,14 @@ async def get_company(symbol: str) -> CompanyPage:
     return page
 
 
-async def get_index(index: str = "KSE100") -> list[IndexRow]:
-    html = await fetch(f"/indices/{index}", settings.index_cache_minutes)
+def index_path(index: str) -> str:
+    return f"/indices/{index}"
+
+
+async def get_index(index: str = "KSE100", *, stale_ok: bool = False, max_age_minutes: int | None = None) -> list[IndexRow]:
+    """An index's members and today's prices. stale_ok: see fetch (for pages people look at,
+    not for alerts or scoring, which need the latest prices)."""
+    html = await fetch(index_path(index), max_age_minutes or settings.index_cache_minutes, stale_ok=stale_ok, urgent=True)
     rows = parse_index(html)
     if not rows:
         raise PSXError(f"No constituents parsed for index {index}")

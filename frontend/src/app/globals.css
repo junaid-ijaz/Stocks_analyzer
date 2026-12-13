@@ -46,3 +46,23 @@ select {
     background-image: none;
   }
 }
+
+/* Work in progress of unknown length: a bar that slides across. Still, if motion is reduced. */
+.progress-slide {
+  width: 40%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-slide {
+    animation: progress-slide 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

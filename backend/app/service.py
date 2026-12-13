@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
+from time import monotonic
 from typing import Any
 
 from starlette.concurrency import run_in_threadpool
@@ -32,10 +33,17 @@ GROUPS = {"all": "ALLSHR", "kse100": "KSE100", "kse30": "KSE30"}
 SHARIAH_INDEX = "KMIALLSHR"  # KMI All Share: PSX's index of Shariah-compliant stocks
 
 
+SHARIAH_MAX_AGE_MINUTES = 6 * 60  # membership changes twice a year; its prices aren't used
+
+# Prices: how often a visitor may make us fetch them again, and when PSX is surely shut.
+PRICE_REFRESH_COOLDOWN_SECONDS = 60
+PRICES_SETTLED_AFTER, PRICES_START = time(17, 0), time(9, 0)
+
+
 async def shariah_symbols() -> set[str] | None:
     """Members of the KMI All Share index, or None if PSX can't be reached."""
     try:
-        return {r.symbol for r in await psx.get_index(SHARIAH_INDEX)}
+        return {r.symbol for r in await psx.get_index(SHARIAH_INDEX, stale_ok=True, max_age_minutes=SHARIAH_MAX_AGE_MINUTES)}
     except psx.PSXError as exc:
         log.warning("could not load %s: %s", SHARIAH_INDEX, exc)
         return None
@@ -107,25 +115,81 @@ def summary_row(page: CompanyPage, snapshots: dict[str, dict[str, Any]], shariah
     }
 
 
+# Worked-out market tables, by (group, required return). Analysing every company takes
+# a second or two, so it is done once per change in prices or company data, not per visitor.
+_market_cache: dict[tuple[str, float], tuple[tuple[Any, ...], float, list[dict[str, Any]]]] = {}
+MARKET_CACHE_SECONDS = 10 * 60  # a backstop: changes are normally noticed by the key
+
+
 async def market_overview(group: str, required: float) -> dict[str, Any]:
-    rows = await psx.get_index(GROUPS[group])
+    # Noted before reading, so prices that land in between can't be stored under the newer time.
+    prices_time, data_version = psx.fetched_at(psx.index_path(GROUPS[group])), db.data_version
+    # Stored prices straight away, even if a few minutes old; fresher ones are fetched meanwhile.
+    rows = await psx.get_index(GROUPS[group], stale_ok=True)
     shariah = await shariah_symbols()
-    # Hundreds of companies: keep the work off the event loop.
-    stocks = await run_in_threadpool(_market_rows, rows, shariah, required)
+    made_from = (prices_time, shariah is None, data_version)
+    cached = _market_cache.get((group, required))
+    if cached and cached[0] == made_from and monotonic() - cached[1] < MARKET_CACHE_SECONDS:
+        stocks = cached[2]
+    else:
+        # Hundreds of companies: keep the work off the event loop.
+        stocks = await run_in_threadpool(_market_rows, rows, shariah, required)
+        _market_cache[(group, required)] = (made_from, monotonic(), stocks)
     return {
         "group": group,
         "required_return": required,
         "stocks": stocks,
         "loaded": sum(1 for r in stocks if "valuation_label" in r),
         "refresh": refresh_state,
+        "prices": prices_status(group),
     }
+
+
+def prices_closed(now: datetime | None = None) -> bool:
+    """True when PSX is surely not trading (weekend, or outside 9:00-17:00 in Pakistan), so prices
+    won't move. Holidays aren't known, so on those it says open; that only means a refresh finds nothing new."""
+    now = now or datetime.now(PKT)
+    return now.weekday() >= 5 or not (PRICES_START <= now.time() < PRICES_SETTLED_AFTER)
+
+
+def prices_status(group: str) -> dict[str, Any]:
+    """How fresh a group's prices are, for the "prices as of" line and its refresh button."""
+    path = psx.index_path(GROUPS[group])
+    fetched = psx.fetched_at(path)
+    wait = 0.0
+    if fetched is not None:
+        wait = max(0.0, PRICE_REFRESH_COOLDOWN_SECONDS - (datetime.now(timezone.utc) - fetched).total_seconds())
+    return {
+        "as_of": fetched.isoformat() if fetched else None,
+        "updating": psx.updating(path),
+        "market_closed": prices_closed(),
+        "refresh_in_seconds": round(wait),
+    }
+
+
+async def refresh_prices(group: str) -> dict[str, Any]:
+    """Fetch a group's prices now, when someone asks. At most once a minute, to be polite to PSX."""
+    fetched = await psx.refresh(psx.index_path(GROUPS[group]), PRICE_REFRESH_COOLDOWN_SECONDS)
+    return {"fetched": fetched, **prices_status(group)}
+
+
+async def keep_prices_fresh() -> None:
+    """While PSX trades, fetch each group's prices every few minutes, so visitors find them fresh."""
+    while True:
+        if not prices_closed():
+            for index in GROUPS.values():
+                try:
+                    await psx.refresh(psx.index_path(index), settings.index_cache_minutes * 60 - 30)
+                except psx.PSXError as exc:
+                    log.warning("keeping %s fresh: %s", index, exc)
+        await asyncio.sleep(settings.index_cache_minutes * 60)
 
 
 async def rows_for(symbols: list[str], required: float) -> list[dict[str, Any]]:
     """Market rows for chosen companies, in the order given."""
     if not symbols:
         return []
-    index = {r.symbol: r for r in await psx.get_index(GROUPS["all"])}
+    index = {r.symbol: r for r in await psx.get_index(GROUPS["all"], stale_ok=True)}
     found = await run_in_threadpool(_market_rows, [index[s] for s in symbols if s in index], await shariah_symbols(), required)
     rows = {r["symbol"]: r for r in found}
     return [rows.get(s) or {"symbol": s, "name": s} for s in symbols]
@@ -135,7 +199,7 @@ async def search_list() -> list[dict[str, Any]]:
     """Every company, with just what the search box shows. Much lighter than market_overview."""
     snapshots = db.all_snapshots()
     try:
-        rows = {r.symbol: r for r in await psx.get_index(GROUPS["all"])}
+        rows = {r.symbol: r for r in await psx.get_index(GROUPS["all"], stale_ok=True)}
     except psx.PSXError as exc:  # names still work without live prices
         log.warning("search list without live prices: %s", exc)
         rows = {}

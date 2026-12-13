@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import LatestNews from "@/components/LatestNews";
 import NewsMood from "@/components/NewsMood";
 import MarketTable from "@/components/MarketTable";
+import PricesBar from "@/components/PricesBar";
 import RequiredReturn from "@/components/RequiredReturn";
 import RefreshStatus from "@/components/RefreshStatus";
 import SectorMoves from "@/components/charts/SectorMoves";
@@ -24,8 +25,32 @@ export default function Home({ searchParams }: PageProps<"/">) {
   );
 }
 
+/** Shaped like the page that is coming, with a word on what is happening, so the wait reads as progress. */
 function MarketSkeleton() {
-  return <div className="h-96 animate-pulse rounded-xl bg-zinc-200/60" />;
+  const block = "rounded-xl bg-zinc-200/60 motion-safe:animate-pulse";
+  return (
+    <div className="space-y-4" role="status" aria-label="Loading market data">
+      <div className="relative overflow-hidden rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-600">
+        <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-emerald-100" aria-hidden>
+          <div className="progress-slide h-full rounded-full bg-emerald-500" />
+        </div>
+        <span className="flex items-center gap-2">
+          <span aria-hidden className="h-2 w-2 rounded-full bg-amber-400 motion-safe:animate-pulse" />
+          Loading prices and working out fair values for every company…
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <div key={i} className={`h-19 ${block}`} />)}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-5">
+        <div className={`h-80 lg:col-span-3 ${block}`} />
+        <div className={`h-80 lg:col-span-2 ${block}`} />
+      </div>
+      <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4">
+        {Array.from({ length: 8 }, (_, i) => <div key={i} className={`h-6 ${block}`} />)}
+      </div>
+    </div>
+  );
 }
 
 async function MarketPage({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
@@ -91,6 +116,7 @@ async function MarketSection({ group, sector }: { group: Group; sector: string }
 
   return (
     <div className="space-y-4">
+      <PricesBar group={group} initial={market.prices} />
       <RequiredReturn current={market.required_return} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map((s) => (

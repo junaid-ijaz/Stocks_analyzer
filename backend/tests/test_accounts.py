@@ -20,7 +20,7 @@ def site(tmp_path, monkeypatch):
     for k, v in {"firebase_project_id": "proj", "site_url": "http://localhost:3000", "smtp_user": "", "smtp_password": ""}.items():
         monkeypatch.setattr(settings, k, v)
 
-    async def index(_):
+    async def index(_, **__):
         return [IndexRow(s, s, p, p, 0.0, 0.0, 1.0, 0.0, 100.0) for s, p in PRICES.items()]
 
     monkeypatch.setattr(psx, "get_index", index)

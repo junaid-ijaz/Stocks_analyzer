@@ -153,11 +153,34 @@ def execute(sql: str, params: tuple = ()) -> list[sqlite3.Row]:
 
 
 def get_cached_page(url: str, max_age_minutes: int) -> str | None:
-    rows = execute("SELECT fetched_at, body FROM page_cache WHERE url = ?", (url,))
-    if not rows:
+    cached = get_cached_page_any_age(url)
+    if cached is None:
         return None
-    age = datetime.now(timezone.utc) - datetime.fromisoformat(rows[0]["fetched_at"])
-    return rows[0]["body"] if age.total_seconds() < max_age_minutes * 60 else None
+    body, fetched_at = cached
+    age = datetime.now(timezone.utc) - fetched_at
+    return body if age.total_seconds() < max_age_minutes * 60 else None
+
+
+def get_cached_page_any_age(url: str) -> tuple[str, datetime] | None:
+    """The stored copy of a page and when it was fetched, however old."""
+    rows = execute("SELECT fetched_at, body FROM page_cache WHERE url = ?", (url,))
+    return (rows[0]["body"], datetime.fromisoformat(rows[0]["fetched_at"])) if rows else None
+
+
+def cached_page_time(url: str) -> datetime | None:
+    """When the stored copy of a page was fetched, without reading the page itself."""
+    rows = execute("SELECT fetched_at FROM page_cache WHERE url = ?", (url,))
+    return datetime.fromisoformat(rows[0]["fetched_at"]) if rows else None
+
+
+# Goes up whenever stored company data changes, so results worked out from it
+# can be kept in memory and thrown away the moment they are out of date.
+data_version = 0
+
+
+def bump_data_version() -> None:
+    global data_version
+    data_version += 1
 
 
 def put_cached_page(url: str, body: str) -> None:
@@ -172,6 +195,7 @@ def save_snapshot(symbol: str, sector: str | None, data: dict[str, Any]) -> None
         "INSERT OR REPLACE INTO snapshots (symbol, updated_at, sector, data) VALUES (?, ?, ?, ?)",
         (symbol, now_iso(), sector, json.dumps(data)),
     )
+    bump_data_version()
 
 
 def all_snapshots() -> dict[str, dict[str, Any]]:
@@ -186,6 +210,7 @@ def all_snapshots() -> dict[str, dict[str, Any]]:
 
 def save_fundamentals(symbol: str, data: dict[str, Any]) -> None:
     execute("INSERT OR REPLACE INTO fundamentals (symbol, data) VALUES (?, ?)", (symbol, json.dumps(data)))
+    bump_data_version()
 
 
 def get_fundamentals(symbol: str) -> dict[str, Any] | None:

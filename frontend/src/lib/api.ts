@@ -55,7 +55,19 @@ export type Dividends = {
 
 export type Group = "all" | "kse100" | "kse30";
 
-export type Market = { group: Group; required_return: number; stocks: MarketRow[]; loaded: number; refresh: RefreshState; disclaimer: string };
+/** How fresh a group's prices are (see /api/market/prices). */
+export type PricesStatus = {
+  /** When the prices were fetched from PSX (ISO time), or null if never. */
+  as_of: string | null;
+  /** True while newer prices are being fetched in the background. */
+  updating: boolean;
+  /** True when PSX is surely not trading, so prices won't change. */
+  market_closed: boolean;
+  /** Seconds until the user may ask for fresh prices again (once a minute). */
+  refresh_in_seconds: number;
+};
+
+export type Market = { group: Group; required_return: number; stocks: MarketRow[]; loaded: number; refresh: RefreshState; prices: PricesStatus; disclaimer: string };
 
 export type Table = Record<string, Record<string, number | null>>;
 

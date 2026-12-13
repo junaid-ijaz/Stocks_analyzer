@@ -34,7 +34,7 @@ SYMBOL = re.compile(r"^[A-Z0-9]{1,12}$")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.conn()
-    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news()), asyncio.create_task(track_record.keep_record()), asyncio.create_task(market_mood.keep_score())]
+    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news()), asyncio.create_task(track_record.keep_record()), asyncio.create_task(market_mood.keep_score()), asyncio.create_task(service.keep_prices_fresh())]
     yield
     for task in tasks:
         task.cancel()
@@ -82,6 +82,21 @@ async def market(r: RequiredReturn, group: Literal["all", "kse100", "kse30"] = "
     except psx.PSXError as exc:
         raise HTTPException(502, str(exc))
     return {**data, "disclaimer": DISCLAIMER}
+
+
+@app.get("/api/market/prices")
+async def market_prices(group: Literal["all", "kse100", "kse30"] = "all"):
+    """How fresh a group's prices are, and whether newer ones are on the way."""
+    return service.prices_status(group)
+
+
+@app.post("/api/market/prices")
+async def refresh_market_prices(group: Literal["all", "kse100", "kse30"] = "all"):
+    """Fetch the latest prices from PSX now (at most once a minute)."""
+    try:
+        return await service.refresh_prices(group)
+    except psx.PSXError as exc:
+        raise HTTPException(502, f"Couldn't reach PSX for the latest prices: {exc}")
 
 
 @app.get("/api/watchlist")
