@@ -7,6 +7,8 @@ import AccountProvider from "@/components/Account";
 import HeaderAccount from "@/components/HeaderAccount";
 import MobileNav from "@/components/MobileNav";
 import ToolsMenu from "@/components/ToolsMenu";
+import JsonLd from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/seo";
 import { TOOLS } from "@/lib/tools";
 import ScrollToTop from "@/components/ScrollToTop";
 import SearchBox from "@/components/SearchBox";
@@ -22,7 +24,18 @@ export const metadata: Metadata = {
   applicationName: "Fairlight Value",
   openGraph: { siteName: "Fairlight Value", type: "website", locale: "en_PK" },
   twitter: { card: "summary_large_image" },
+  // Search Console and Bing Webmaster Tools: set the code each gives you before building, to prove the site is yours.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+  },
 };
+
+/** Who runs the site and what it is, for search engines. */
+const SITE_LD = [
+  { "@type": "WebSite", name: "Fairlight Value", url: SITE_URL, inLanguage: "en-PK" },
+  { "@type": "Organization", name: "Fairlight Value", url: SITE_URL, logo: `${SITE_URL}/icon.svg` },
+];
 
 /** A rising light over a horizon: fair value, seen clearly. */
 function Logo() {
@@ -39,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900">
+        <JsonLd data={SITE_LD} />
         <Suspense fallback={null}><ScrollToTop /><Analytics /></Suspense>
         <AccountProvider>
         <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/90 backdrop-blur">

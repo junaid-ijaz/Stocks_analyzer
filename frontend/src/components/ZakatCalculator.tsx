@@ -84,7 +84,22 @@ function Calculator() {
     let live = true;
     fetch("/api/search")
       .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((list: SearchCompany[]) => live && setCompanies(list))
+      .then((list: SearchCompany[]) => {
+        if (!live) return;
+        setCompanies(list);
+        // Opened from a company's page (/zakat?add=OGDC): add that company, once.
+        const params = new URLSearchParams(location.search);
+        const found = list.find((c) => c.symbol === params.get("add")?.toUpperCase());
+        if (found) {
+          setV((old) => old.shares.some((s) => s.symbol === found.symbol) || old.shares.length >= MAX_SHARES
+            ? old
+            : { ...old, shares: [...old.shares, { symbol: found.symbol, name: found.name, shares: "", intent: "hold", pct: "" }] });
+        }
+        if (params.has("add")) {
+          params.delete("add");
+          history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
+        }
+      })
       .catch(() => live && setPricesFailed(true));
     fetch("/api/metals")
       .then((res) => (res.ok ? res.json() : Promise.reject()))

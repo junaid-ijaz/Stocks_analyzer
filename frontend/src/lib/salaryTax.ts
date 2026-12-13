@@ -92,3 +92,27 @@ export function pay(yearly: number, year: TaxYear = CURRENT): Pay {
 export function bonusTax(yearly: number, bonus: number, year: TaxYear = CURRENT): number {
   return yearlyTax(yearly + Math.max(0, bonus), year) - yearlyTax(yearly, year);
 }
+
+/** Monthly salaries with a page of their own (/salary-tax/100000): the ones people search for. */
+export const POPULAR_MONTHLY = [
+  50_000, 60_000, 70_000, 75_000, 80_000, 90_000, 100_000, 110_000, 120_000, 125_000, 150_000, 175_000, 200_000,
+  225_000, 250_000, 300_000, 350_000, 400_000, 450_000, 500_000, 600_000, 700_000, 750_000, 800_000, 1_000_000,
+];
+
+/** Any whole monthly salary from Rs 1,000 to Rs 1 crore has a page, for shared links. */
+export const MONTHLY_LIMITS = { min: 1_000, max: 10_000_000 };
+
+/** "100000" -> 100000; anything else (leading zeros, decimals, out of range) -> null. */
+export function parseMonthly(text: string): number | null {
+  if (!/^[1-9]\d{3,7}$/.test(text)) return null;
+  const n = Number(text);
+  return n >= MONTHLY_LIMITS.min && n <= MONTHLY_LIMITS.max ? n : null;
+}
+
+/** How people say it in Pakistan: 150000 -> "1.5 lakh", 10000000 -> "1 crore". Null below a lakh. */
+export function lakh(n: number): string | null {
+  const say = (x: number) => String(Math.round(x * 100) / 100);
+  if (n >= 10_000_000) return `${say(n / 10_000_000)} crore`;
+  if (n >= 100_000) return `${say(n / 100_000)} lakh`;
+  return null;
+}

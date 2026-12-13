@@ -168,6 +168,19 @@ async function Stock({ params }: { params: PageProps<"/stock/[symbol]">["params"
 
       <Calculator key={`${c.symbol}-${data.required_return}`} price={c.price} targets={o.targets} dividend={data.dividends.dps_last_12m} />
 
+      <nav aria-label="Tools for this company" className="grid gap-3 sm:grid-cols-2">
+        <Link href={`/zakat?add=${encodeURIComponent(c.symbol)}`} className="group rounded-xl border border-zinc-200 bg-white p-4 hover:border-emerald-400">
+          <span className="block font-medium">Own {c.symbol}? Work out your zakat on it</span>
+          <span className="mt-0.5 block text-sm text-zinc-600">The zakat calculator opens with {c.symbol} added, at today&apos;s price.</span>
+          <span className="mt-2 block text-sm font-medium text-emerald-700 group-hover:text-emerald-800">Zakat calculator →</span>
+        </Link>
+        <Link href="/dividends" className="group rounded-xl border border-zinc-200 bg-white p-4 hover:border-emerald-400">
+          <span className="block font-medium">Want a monthly income from dividends?</span>
+          <span className="mt-0.5 block text-sm text-zinc-600">See how much to invest, and in which steady dividend payers, for the income you want.</span>
+          <span className="mt-2 block text-sm font-medium text-emerald-700 group-hover:text-emerald-800">Dividend income planner →</span>
+        </Link>
+      </nav>
+
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <NewsPanel symbol={c.symbol} initial={data.news} summary={data.news_summary} />
