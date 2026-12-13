@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import accounts, alerts, db, history, insiders, live, market_mood, market_news, psx, service, track_record
+from . import accounts, alerts, db, history, insiders, live, market_mood, market_news, metals, psx, service, track_record
 from .analysis.dividends import read_letters, stored_letters
 from .analysis.common import PKT
 from .config import settings
@@ -229,6 +229,16 @@ async def news():
 @app.get("/api/search")
 async def search():
     return await service.search_list()
+
+
+@app.get("/api/metals")
+async def metal_prices(response: Response):
+    """Gold and silver in rupees per tola, from world prices, for the zakat calculator."""
+    found = await metals.prices()
+    if found is None:
+        raise HTTPException(503, "Gold and silver prices are unavailable right now")
+    response.headers["Cache-Control"] = "public, max-age=600"
+    return found
 
 
 @app.get("/api/stocks/{symbol}/summary")

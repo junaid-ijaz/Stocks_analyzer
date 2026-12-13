@@ -10,20 +10,22 @@ import { useAccount } from "./Account";
 
 /**
  * Zakat calculator. Everything typed stays in this browser (localStorage): nothing is sent to us.
- * Share prices are today's, from our own market data.
+ * Share prices are today's, from our own market data. Gold and silver prices are filled in from
+ * today's world prices (/api/metals) until the user types their own.
  */
 
 type ShareRow = { symbol: string; name: string; shares: string; intent: Intent; pct: string };
 type Saved = {
   nisab: Metal;
   goldPrice: string; silverPrice: string;
+  goldOwn: boolean; silverOwn: boolean; // typed by the user, so not replaced by today's world price
   cash: string; goldTola: string; silverTola: string;
   other: string; owed: string; business: string; debts: string; deducted: string;
   shares: ShareRow[];
 };
 
 const KEY = "zakat-calculator-v1";
-const EMPTY: Saved = { nisab: "silver", goldPrice: "", silverPrice: "", cash: "", goldTola: "", silverTola: "", other: "", owed: "", business: "", debts: "", deducted: "", shares: [] };
+const EMPTY: Saved = { nisab: "silver", goldPrice: "", silverPrice: "", goldOwn: false, silverOwn: false, cash: "", goldTola: "", silverTola: "", other: "", owed: "", business: "", debts: "", deducted: "", shares: [] };
 const MAX_SHARES = 50;
 
 const rs = (n: number) => `Rs ${fmt(n, 0)}`;
@@ -31,10 +33,29 @@ const rs = (n: number) => `Rs ${fmt(n, 0)}`;
 function load(): Saved {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    return saved && typeof saved === "object" ? { ...EMPTY, ...saved, shares: Array.isArray(saved.shares) ? saved.shares.slice(0, MAX_SHARES) : [] } : EMPTY;
+    if (!saved || typeof saved !== "object") return EMPTY;
+    return {
+      ...EMPTY, ...saved,
+      // Saved before prices were filled in for people: any price there was typed by them.
+      goldOwn: saved.goldOwn ?? Boolean(saved.goldPrice),
+      silverOwn: saved.silverOwn ?? Boolean(saved.silverPrice),
+      shares: Array.isArray(saved.shares) ? saved.shares.slice(0, MAX_SHARES) : [],
+    };
   } catch {
     return EMPTY;
   }
+}
+
+type Metals = { gold_per_tola: number; silver_per_tola: number; updated_at: string };
+
+/** Today's world prices, wherever the user hasn't typed their own. */
+function withMetals(v: Saved, m: Metals | null): Saved {
+  if (!m) return v;
+  return {
+    ...v,
+    goldPrice: v.goldOwn ? v.goldPrice : fmt(m.gold_per_tola, 0),
+    silverPrice: v.silverOwn ? v.silverPrice : fmt(m.silver_per_tola, 0),
+  };
 }
 
 const noSubscribe = () => () => {};
@@ -50,6 +71,8 @@ function Calculator() {
   const [v, setV] = useState<Saved>(load);
   const [companies, setCompanies] = useState<SearchCompany[] | null>(null);
   const [pricesFailed, setPricesFailed] = useState(false);
+  const [metals, setMetals] = useState<Metals | null>(null);
+  const [metalsFailed, setMetalsFailed] = useState(false);
   const [typing, setTyping] = useState(false); // a field has focus: on phones the keyboard is up
   const { me } = useAccount();
 
@@ -63,6 +86,14 @@ function Calculator() {
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((list: SearchCompany[]) => live && setCompanies(list))
       .catch(() => live && setPricesFailed(true));
+    fetch("/api/metals")
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((m: Metals) => {
+        if (!live) return;
+        setMetals(m);
+        setV((old) => withMetals(old, m));
+      })
+      .catch(() => live && setMetalsFailed(true));
     return () => { live = false; };
   }, []);
 
@@ -105,7 +136,7 @@ function Calculator() {
       onBlur={() => setTyping(false)}
     >
       <div className="space-y-4">
-        <Section title="1. Nisab: the minimum for zakat" note="Zakat is due only if your wealth, after debts, is at least the nisab and you have held it for a lunar year. Use today's rates from your local market or jeweller.">
+        <Section title="1. Nisab: the minimum for zakat" note="Zakat is due only if your wealth, after debts, is at least the nisab and you have held it for a lunar year.">
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Metal that sets the nisab">
             {(["silver", "gold"] as const).map((m) => (
               <button key={m} type="button" role="radio" aria-checked={v.nisab === m} onClick={() => set({ nisab: m })}
@@ -116,9 +147,26 @@ function Calculator() {
           </div>
           <p className="text-xs text-zinc-500">Silver is the usual choice when you own a mix of cash, gold and other wealth, and it means more people pay. If gold is the only thing you own, many scholars use the gold nisab.</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Amount label="Silver price, per tola" value={v.silverPrice} onChange={(silverPrice) => set({ silverPrice })} needed={v.nisab === "silver" || parseAmount(v.silverTola) > 0} />
-            <Amount label="Gold price, per tola" value={v.goldPrice} onChange={(goldPrice) => set({ goldPrice })} needed={v.nisab === "gold" || parseAmount(v.goldTola) > 0} />
+            <div>
+              <Amount label="Silver price, per tola" value={v.silverPrice} onChange={(silverPrice) => set({ silverPrice, silverOwn: true })} needed={v.nisab === "silver" || parseAmount(v.silverTola) > 0} />
+              <UseWorldPrice own={v.silverOwn} price={metals?.silver_per_tola} onUse={() => set({ silverPrice: fmt(metals!.silver_per_tola, 0), silverOwn: false })} />
+            </div>
+            <div>
+              <Amount label="Gold price, per tola" value={v.goldPrice} onChange={(goldPrice) => set({ goldPrice, goldOwn: true })} needed={v.nisab === "gold" || parseAmount(v.goldTola) > 0} />
+              <UseWorldPrice own={v.goldOwn} price={metals?.gold_per_tola} onUse={() => set({ goldPrice: fmt(metals!.gold_per_tola, 0), goldOwn: false })} />
+            </div>
           </div>
+          <p className="text-xs text-zinc-500">
+            {metals && v.goldOwn && v.silverOwn ? (
+              <>Using the prices you typed. Today&apos;s world prices, converted to rupees, are shown under each ({updatedAt(metals.updated_at)}).</>
+            ) : metals ? (
+              <>Filled in from today&apos;s world prices, converted to rupees ({updatedAt(metals.updated_at)}). Rates in your local market can be a little different: if you know today&apos;s, type it in.</>
+            ) : metalsFailed ? (
+              <>Today&apos;s prices couldn&apos;t be loaded. Please enter the rates from your local market or jeweller.</>
+            ) : (
+              <>Getting today&apos;s gold and silver prices…</>
+            )}
+          </p>
         </Section>
 
         <Section title="2. Cash, gold and silver">
@@ -203,7 +251,7 @@ function Calculator() {
         </Section>
       </div>
 
-      <Summary r={r} metal={v.nisab} onReset={() => setV(EMPTY)} />
+      <Summary r={r} metal={v.nisab} onReset={() => setV(withMetals(EMPTY, metals))} />
 
       {/* Phones: the answer stays in view. Hidden while typing: the keyboard would lift it over the field being typed in. */}
       <a href="#zakat-summary" className={`${typing ? "hidden" : "flex"} fixed inset-x-3 bottom-3 z-10 items-center justify-between rounded-xl bg-emerald-700 px-4 py-3 text-sm text-white shadow-lg lg:hidden`}>
@@ -211,6 +259,23 @@ function Calculator() {
         <b className="tabular-nums">{r.aboveNisab == null ? "Enter nisab rate" : rs(r.toPay)}</b>
       </a>
     </div>
+  );
+}
+
+function updatedAt(iso: string) {
+  const when = new Date(iso);
+  const time = when.toLocaleTimeString("en-PK", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Karachi" });
+  const sameDay = when.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" }) === new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+  return sameDay ? `as of ${time}` : `as of ${when.toLocaleDateString("en-PK", { day: "numeric", month: "short", timeZone: "Asia/Karachi" })}, ${time}`;
+}
+
+/** Shown under a price the user typed: one tap puts today's world price back. */
+function UseWorldPrice({ own, price, onUse }: { own: boolean; price: number | undefined; onUse: () => void }) {
+  if (!own || price == null) return null;
+  return (
+    <button type="button" onClick={onUse} className="mt-1 cursor-pointer text-xs text-emerald-700 hover:underline">
+      Use today&apos;s world price: Rs {fmt(price, 0)}
+    </button>
   );
 }
 
@@ -225,17 +290,17 @@ function Summary({ r, metal, onReset }: { r: ReturnType<typeof calculate>; metal
         <Row label="Wealth zakat is due on" value={rs(r.net)} strong />
         <Row label={`Nisab (${NISAB_TOLA[metal]} tola ${metal})`} value={r.nisabValue != null ? rs(r.nisabValue) : "—"} />
       </dl>
-      {r.aboveNisab == null ? (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Enter today&apos;s {metal} price per tola to check the nisab.</p>
-      ) : !r.aboveNisab ? (
-        <p className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-700">Below the nisab: no zakat is due on this wealth.</p>
-      ) : (
-        <div className="rounded-lg bg-emerald-50 px-4 py-3">
-          <div className="text-sm text-emerald-900">Zakat due ({RATE * 100}%)</div>
-          <div className="text-3xl font-semibold tabular-nums text-emerald-800">{rs(r.zakat)}</div>
-          {r.alreadyDeducted > 0 && <div className="mt-1 text-sm text-emerald-900 tabular-nums">Already deducted {rs(r.alreadyDeducted)}, so <b>{rs(r.toPay)}</b> left to pay</div>}
-        </div>
-      )}
+      <div className={`rounded-lg px-4 py-3 ${r.aboveNisab ? "bg-emerald-50 text-emerald-900" : "bg-zinc-100 text-zinc-700"}`}>
+        <div className="text-sm">Zakat due ({RATE * 100}%)</div>
+        <div className={`text-3xl font-semibold tabular-nums ${r.aboveNisab ? "text-emerald-800" : "text-zinc-800"}`}>{r.aboveNisab == null ? "—" : rs(r.zakat)}</div>
+        {r.aboveNisab == null ? (
+          <div className="mt-1 text-sm text-amber-900">Enter today&apos;s {metal} price per tola to check the nisab.</div>
+        ) : !r.aboveNisab ? (
+          <div className="mt-1 text-sm">Below the nisab, so no zakat is due on this wealth.</div>
+        ) : (
+          r.alreadyDeducted > 0 && <div className="mt-1 text-sm tabular-nums">Already deducted {rs(r.alreadyDeducted)}, so <b>{rs(r.toPay)}</b> left to pay</div>
+        )}
+      </div>
       {r.shares.some((s) => s.fullValueToBeSafe) && <p className="text-xs text-zinc-500">Dividend holdings without a zakatable % are counted at full value, to be safe.</p>}
       {r.unpriced.length > 0 && <p className="text-xs text-amber-800">No price today for {r.unpriced.join(", ")}: not included.</p>}
       <p className="text-xs text-zinc-500">Saved in this browser only, never sent to us. For your own situation, ask a scholar you trust.</p>
