@@ -83,7 +83,7 @@ export default function MarketTable({ rows, initialSector = "" }: { rows: Market
         <select
           value={sector}
           onChange={(e) => setSector(e.target.value)}
-          className="ml-auto rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm"
+          className="ml-auto max-w-full rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm"
           aria-label="Sector"
         >
           <option value="">All sectors</option>

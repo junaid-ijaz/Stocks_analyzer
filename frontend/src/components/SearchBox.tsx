@@ -147,7 +147,7 @@ export default function SearchBox() {
   let n = -1;
   return (
     <>
-      <button type="button" onClick={show} aria-haspopup="dialog" aria-keyshortcuts="/ Control+K Meta+K" className="ml-auto flex w-full max-w-sm cursor-pointer items-center gap-2.5 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2 text-left text-sm text-zinc-500 hover:border-zinc-400 hover:bg-white focus-visible:outline-2 focus-visible:outline-emerald-600">
+      <button type="button" onClick={show} aria-haspopup="dialog" aria-keyshortcuts="/ Control+K Meta+K" className="ml-auto flex w-full min-w-0 max-w-sm cursor-pointer items-center gap-2.5 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2 text-left text-sm text-zinc-500 hover:border-zinc-400 hover:bg-white focus-visible:outline-2 focus-visible:outline-emerald-600">
         <Glass className="h-4 w-4" />
         <span className="flex-1 truncate">Search stocks</span>
         <kbd aria-hidden className="hidden rounded border border-zinc-300 bg-white px-1.5 font-sans text-xs sm:block">/</kbd>

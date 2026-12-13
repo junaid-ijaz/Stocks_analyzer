@@ -1,8 +1,25 @@
 import type { Metadata } from "next";
+import JsonLd, { breadcrumbLd, toolLd } from "@/components/JsonLd";
 import Portfolio from "@/components/Portfolio";
+import { MoreTools } from "@/components/ToolCards";
 
-export const metadata: Metadata = { title: "Portfolio check-up" };
+const DESCRIPTION = "Add the Pakistan Stock Exchange shares you own and get a plain-language check-up: how spread out you are, what looks under- or overvalued, and the news that matters to you.";
+
+export const metadata: Metadata = {
+  title: "PSX portfolio check-up",
+  description: DESCRIPTION,
+  alternates: { canonical: "/portfolio" },
+};
 
 export default function PortfolioPage() {
-  return <Portfolio />;
+  return (
+    <div className="space-y-8">
+      <JsonLd data={[
+        toolLd("Portfolio check-up", "/portfolio", DESCRIPTION),
+        breadcrumbLd([["Home", "/"], ["Tools", "/tools"], ["Portfolio check-up", "/portfolio"]]),
+      ]} />
+      <Portfolio />
+      <MoreTools current="/portfolio" />
+    </div>
+  );
 }

@@ -253,6 +253,15 @@ async def keep_prices_fresh() -> None:
         await asyncio.sleep(settings.index_cache_minutes * 60)
 
 
+async def stock_summary(symbol: str) -> dict[str, Any] | None:
+    """One company's row of the all-shares market table, or None if it isn't listed."""
+    try:
+        stocks = (await market_overview("all", settings.cost_of_equity))["stocks"]
+    except psx.PSXError:
+        return None
+    return next((r for r in stocks if r["symbol"] == symbol), None)
+
+
 async def rows_for(symbols: list[str], required: float) -> list[dict[str, Any]]:
     """Market rows for chosen companies, in the order given."""
     if not symbols:

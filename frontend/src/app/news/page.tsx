@@ -4,7 +4,11 @@ import NewsFeed from "@/components/NewsFeed";
 import NewsMood from "@/components/NewsMood";
 import { apiGet, type MarketNews } from "@/lib/api";
 
-export const metadata: Metadata = { title: "News" };
+export const metadata: Metadata = {
+  title: "Pakistan stock market news and what it means",
+  description: "Business headlines from Pakistani newspapers, with the likely effect on the PSX and each sector, and whether today's news leans positive or negative for the next session.",
+  alternates: { canonical: "/news" },
+};
 
 export default function NewsPage() {
   return (

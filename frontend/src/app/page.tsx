@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import LatestNews from "@/components/LatestNews";
 import NewsMood from "@/components/NewsMood";
 import MarketTable from "@/components/MarketTable";
 import PricesBar from "@/components/PricesBar";
+import ToolCards from "@/components/ToolCards";
 import RequiredReturn from "@/components/RequiredReturn";
 import RefreshStatus from "@/components/RefreshStatus";
 import SectorMoves from "@/components/charts/SectorMoves";
@@ -16,6 +18,31 @@ const GROUPS: { key: Group; label: string }[] = [
   { key: "kse100", label: "KSE-100" },
   { key: "kse30", label: "KSE-30" },
 ];
+
+const GROUP_META: Record<Group, { title: string; description: string; canonical: string }> = {
+  all: {
+    title: "PSX stocks: fair value, health score and dividends",
+    description: "Every Pakistan Stock Exchange company with an estimated fair value, a financial health score out of 100 and its dividends, explained in plain language. Find undervalued and strong PSX stocks.",
+    canonical: "/",
+  },
+  kse100: {
+    title: "KSE-100 stocks: fair value and health score",
+    description: "All 100 KSE-100 index companies with an estimated fair value, financial health score and dividend yield. See which KSE-100 stocks look undervalued today.",
+    canonical: "/?group=kse100",
+  },
+  kse30: {
+    title: "KSE-30 stocks: fair value and health score",
+    description: "The 30 KSE-30 index companies with an estimated fair value, financial health score and dividend yield, explained in plain language.",
+    canonical: "/?group=kse30",
+  },
+};
+
+export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
+  const { group } = await searchParams;
+  const meta = GROUP_META[GROUPS.find((g) => g.key === group)?.key ?? "all"];
+  // absolute: the home page title stands alone, without the " · Fairlight Value" template.
+  return { title: { absolute: `${meta.title} · Fairlight Value` }, description: meta.description, alternates: { canonical: meta.canonical } };
+}
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -126,22 +153,13 @@ async function MarketSection({ group, sector }: { group: Group; sector: string }
           </div>
         ))}
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Link href="/portfolio" className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 hover:border-emerald-400">
-          <span>
-            <span className="font-semibold">How healthy is your portfolio?</span>
-            <span className="block text-sm text-zinc-600">Add the shares you own and get a simple check-up: what looks good, and what to watch.</span>
-          </span>
-          <span className="shrink-0 text-sm font-medium text-emerald-700">Check it →</span>
-        </Link>
-        <Link href="/dividends" className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 hover:border-emerald-400">
-          <span>
-            <span className="font-semibold">Want a monthly income from dividends?</span>
-            <span className="block text-sm text-zinc-600">Choose an amount and see how much to invest, and in which steady dividend payers.</span>
-          </span>
-          <span className="shrink-0 text-sm font-medium text-emerald-700">Plan it →</span>
-        </Link>
-      </div>
+      <section aria-labelledby="tools-heading" className="space-y-3">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="tools-heading" className="font-semibold">Tools</h2>
+          <Link href="/tools" className="text-sm font-medium text-emerald-700 hover:text-emerald-800">All tools →</Link>
+        </div>
+        <ToolCards />
+      </section>
       <div className="grid gap-4 lg:grid-cols-5">
         <section className="rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-3">
           <h2 className="font-semibold">Valuation map</h2>

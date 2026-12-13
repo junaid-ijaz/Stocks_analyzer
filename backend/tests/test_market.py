@@ -33,3 +33,20 @@ def test_search_list(tmp_path, monkeypatch):
     assert (a["symbol"], a["price"], a["sector"]) == ("AAA", 9.0, "X") and (b["name"], b["change_pct"], b["sector"]) == ("Beta", 1.5, None)
     monkeypatch.setattr(psx, "get_index", down)
     assert [c["symbol"] for c in asyncio.run(service.search_list())] == ["AAA"]
+
+
+def test_stock_summary(monkeypatch):
+    import asyncio
+    from fastapi.testclient import TestClient
+    from app import main
+
+    async def overview(group, required):
+        assert (group, required) == ("all", settings.cost_of_equity)
+        return {"stocks": [{"symbol": "AAA", "name": "Alpha", "fair_value": 12.0}]}
+
+    monkeypatch.setattr(service, "market_overview", overview)
+    assert asyncio.run(service.stock_summary("AAA"))["fair_value"] == 12.0
+    client = TestClient(main.app)  # no "with": the background jobs don't start
+    assert client.get("/api/stocks/aaa/summary").json()["name"] == "Alpha"
+    assert client.get("/api/stocks/ZZZ/summary").status_code == 404
+    assert client.get("/api/stocks/bad!/summary").status_code == 400

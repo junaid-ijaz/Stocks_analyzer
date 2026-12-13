@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ShariahBadge } from "@/components/Badge";
 import { EarningsCard, PerformanceRow, RiskCard, TechnicalCard } from "@/components/AnalysisCards";
@@ -17,11 +19,35 @@ import { Card, MetricBars, QualityCard, RangeBar, ValuationCard } from "@/compon
 import { WatchButtons } from "@/components/WatchButtons";
 import { ApiError, apiGet, type StockAnalysis } from "@/lib/api";
 import { changeColor, fmt, pct, rs } from "@/lib/format";
+import { stockDescription, stockDescriptionFallback, stockSummary, stockTitle } from "@/lib/seo";
 
 const SECTIONS = [
   ["overview", "Overview"], ["buying", "Buy and sell"], ["targets", "Target price"], ["chart", "Price history"], ["earnings", "Earnings"],
   ["valuation", "Valuation"], ["health", "Health"], ["dividends", "Dividends"], ["risks", "Risks"], ["timing", "Timing"], ["insiders", "Insiders"], ["peers", "Competitors"], ["calculator", "Calculator"],
 ];
+
+export async function generateMetadata({ params }: PageProps<"/stock/[symbol]">): Promise<Metadata> {
+  const symbol = (await params).symbol.toUpperCase();
+  const path = `/stock/${encodeURIComponent(symbol)}`; // one address per company, whatever the case typed
+  let summary;
+  try {
+    summary = await stockSummary(symbol);
+  } catch {
+    // API unreachable: a plain title now beats no page; the next crawl gets the figures.
+    return { title: stockTitle(symbol), description: stockDescriptionFallback(symbol), alternates: { canonical: path } };
+  }
+  if (!summary) return { title: `${symbol} not found`, robots: { index: false } };
+  const title = stockTitle(symbol);
+  const description = stockDescription(summary);
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    // Metadata merges shallowly: a page's openGraph replaces the layout's, so repeat its fields.
+    openGraph: { title: `${symbol} · ${summary.name}`, description, url: path, type: "website", siteName: "Fairlight Value", locale: "en_PK" },
+    twitter: { card: "summary_large_image", title: `${symbol} · ${summary.name}`, description },
+  };
+}
 
 export default function StockPage({ params }: PageProps<"/stock/[symbol]">) {
   return (
@@ -49,10 +75,11 @@ async function Stock({ params }: { params: PageProps<"/stock/[symbol]">["params"
   try {
     data = await apiGet<StockAnalysis>(`/api/stocks/${encodeURIComponent(symbol.toUpperCase())}`);
   } catch (err) {
-    const notFound = err instanceof ApiError && (err.status === 404 || err.status === 400);
+    // A real 404, so search engines drop the address rather than index an error page.
+    if (err instanceof ApiError && (err.status === 404 || err.status === 400)) notFound();
     return (
       <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center">
-        <p className="font-medium">{notFound ? `No PSX company found for “${symbol.toUpperCase()}”.` : "Could not load this company."}</p>
+        <p className="font-medium">Could not load this company.</p>
         <p className="mt-1 text-sm text-zinc-500">{(err as Error).message}</p>
         <Link href="/" className="mt-4 inline-block text-sm text-emerald-700 hover:underline">Back to all stocks</Link>
       </div>
@@ -140,6 +167,19 @@ async function Stock({ params }: { params: PageProps<"/stock/[symbol]">["params"
       </Card>
 
       <Calculator key={`${c.symbol}-${data.required_return}`} price={c.price} targets={o.targets} dividend={data.dividends.dps_last_12m} />
+
+      <nav aria-label="Tools for this company" className="grid gap-3 sm:grid-cols-2">
+        <Link href={`/zakat?add=${encodeURIComponent(c.symbol)}`} className="group rounded-xl border border-zinc-200 bg-white p-4 hover:border-emerald-400">
+          <span className="block font-medium">Own {c.symbol}? Work out your zakat on it</span>
+          <span className="mt-0.5 block text-sm text-zinc-600">The zakat calculator opens with {c.symbol} added, at today&apos;s price.</span>
+          <span className="mt-2 block text-sm font-medium text-emerald-700 group-hover:text-emerald-800">Zakat calculator →</span>
+        </Link>
+        <Link href="/dividends" className="group rounded-xl border border-zinc-200 bg-white p-4 hover:border-emerald-400">
+          <span className="block font-medium">Want a monthly income from dividends?</span>
+          <span className="mt-0.5 block text-sm text-zinc-600">See how much to invest, and in which steady dividend payers, for the income you want.</span>
+          <span className="mt-2 block text-sm font-medium text-emerald-700 group-hover:text-emerald-800">Dividend income planner →</span>
+        </Link>
+      </nav>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
