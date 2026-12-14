@@ -3,7 +3,7 @@
  * page, the /tools page, the footer and the sitemap all read this list: to add a tool, add it here.
  */
 
-export type ToolIcon = "income" | "zakat" | "tax" | "portfolio";
+export type ToolIcon = "income" | "zakat" | "tax" | "portfolio" | "broker";
 
 export interface Tool {
   href: string;
@@ -34,6 +34,13 @@ export const TOOLS: Tool[] = [
     name: "Salary tax calculator",
     blurb: "Your take-home pay under this year's slabs, and what a raise, bonus or job offer is worth after tax.",
     icon: "tax",
+    isNew: true,
+  },
+  {
+    href: "/brokers",
+    name: "Broker finder",
+    blurb: "Every PSX broker with its status, PSX's monthly top 10 and who opens accounts online.",
+    icon: "broker",
     isNew: true,
   },
   {

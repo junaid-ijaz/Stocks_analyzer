@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { API_URL, type MarketRow, type SearchCompany } from "./api";
+import { API_URL, type BrokerList, type MarketRow, type SearchCompany } from "./api";
 import { fmt } from "./format";
 
 /** The live site's address, for sitemap and robots (metadata uses metadataBase in layout.tsx). */
@@ -51,4 +51,16 @@ export function stockDescription(s: MarketRow) {
 /** Fallback when the figures can't be loaded: still specific to the company. */
 export function stockDescriptionFallback(symbol: string) {
   return `${symbol} on the Pakistan Stock Exchange: estimated fair value, financial health score, dividends, news and price history, explained in plain language.`;
+}
+
+/** PSX's brokers, for the broker finder: built on the server so search engines read the list. Null if the API is down. */
+export async function brokerList(): Promise<BrokerList | null> {
+  "use cache";
+  cacheLife("hours");
+  try {
+    const res = await fetch(`${API_URL}/api/brokers`);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
 }

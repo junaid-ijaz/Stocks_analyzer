@@ -498,3 +498,31 @@ export interface IncomePlan {
   qualified: number;
   left_out: { reason: string; count: number }[];
 }
+
+/** A stock broker, from PSX's own lists. */
+export type Broker = {
+  code: string;
+  name: string;
+  status: string;
+  active: boolean;
+  trading_only: boolean;
+  licence: string | null;
+  city: string | null;
+  address: string | null;
+  phones: string[];
+  email: string | null;
+  website: string | null;
+  online: boolean;
+  /** PSX's monthly rank in each list the broker appears in, e.g. { active: 1, new: 2 }. */
+  ranks: Partial<Record<RankingKey, number>>;
+};
+
+export type RankingKey = "active" | "new" | "investors" | "value" | "volume";
+
+export type BrokerList = {
+  updated_at: string;
+  period: string | null;
+  online_list_date: string | null;
+  rankings: { key: RankingKey; title: string; hint: string; entries: { rank: number; name: string; code: string | null }[] }[];
+  brokers: Broker[];
+};

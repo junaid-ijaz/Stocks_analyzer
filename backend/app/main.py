@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import accounts, alerts, db, history, insiders, live, market_mood, market_news, metals, psx, service, track_record
+from . import accounts, alerts, brokers, db, history, insiders, live, market_mood, market_news, metals, psx, service, track_record
 from .analysis.dividends import read_letters, stored_letters
 from .analysis.common import PKT
 from .config import settings
@@ -36,7 +36,7 @@ SYMBOL = re.compile(r"^[A-Z0-9]{1,12}$")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.conn()
-    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news()), asyncio.create_task(track_record.keep_record()), asyncio.create_task(market_mood.keep_score()), asyncio.create_task(service.keep_prices_fresh()), asyncio.create_task(service.keep_markets_ready())]
+    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news()), asyncio.create_task(track_record.keep_record()), asyncio.create_task(market_mood.keep_score()), asyncio.create_task(service.keep_prices_fresh()), asyncio.create_task(service.keep_markets_ready()), asyncio.create_task(brokers.keep_fresh())]
     yield
     for task in tasks:
         task.cancel()
@@ -229,6 +229,16 @@ async def news():
 @app.get("/api/search")
 async def search():
     return await service.search_list()
+
+
+@app.get("/api/brokers")
+async def broker_list(response: Response):
+    """Every PSX broker with its status, PSX's monthly rankings and who opens accounts online."""
+    found = await brokers.brokers()
+    if found is None:
+        raise HTTPException(503, "The broker list is unavailable right now")
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return found
 
 
 @app.get("/api/metals")
