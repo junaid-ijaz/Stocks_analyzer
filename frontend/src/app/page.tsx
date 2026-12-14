@@ -5,7 +5,6 @@ import LatestNews from "@/components/LatestNews";
 import NewsMood from "@/components/NewsMood";
 import MarketTable from "@/components/MarketTable";
 import PricesBar from "@/components/PricesBar";
-import ToolCards from "@/components/ToolCards";
 import RequiredReturn from "@/components/RequiredReturn";
 import RefreshStatus from "@/components/RefreshStatus";
 import SectorMoves from "@/components/charts/SectorMoves";
@@ -153,15 +152,8 @@ async function MarketSection({ group, sector }: { group: Group; sector: string }
           </div>
         ))}
       </div>
-      <section aria-labelledby="tools-heading" className="space-y-3">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 id="tools-heading" className="font-semibold">Tools</h2>
-          <Link href="/tools" className="text-sm font-medium text-emerald-700 hover:text-emerald-800">All tools →</Link>
-        </div>
-        <ToolCards />
-      </section>
       <div className="grid gap-4 lg:grid-cols-5">
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-3">
+        <section className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 lg:col-span-3">
           <h2 className="font-semibold">Valuation map</h2>
           <p className="mb-3 text-sm text-zinc-600">Which companies are undervalued, and which are strong? Pick a group to see who is in it.</p>
           <ValuationMap rows={stocks} />

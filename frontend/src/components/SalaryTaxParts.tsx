@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fmt } from "@/lib/format";
-import { CURRENT, PREVIOUS, marginalRate, parts, pay } from "@/lib/salaryTax";
+import { CURRENT, PREVIOUS, marginalRate, parts, pay, type Payslip } from "@/lib/salaryTax";
 
 /**
  * The salary tax results, shared by the calculator (in the browser) and the pages for common
@@ -15,17 +15,28 @@ export const SHADES = ["bg-zinc-200", "bg-rose-100", "bg-rose-200", "bg-rose-300
 export const rs = (n: number) => `Rs ${fmt(Math.round(n), 0)}`;
 export const pc = (n: number, digits = 1) => `${fmt(n * 100, digits)}%`;
 
-export function Answer({ yearly }: { yearly: number }) {
+/**
+ * The answer, first thing: what reaches you each month. `yearly` is the taxable salary; with a
+ * payslip (medical allowance, provident fund, EOBI...) the money in hand also takes those into account.
+ */
+export function Answer({ yearly, slip }: { yearly: number; slip?: Payslip }) {
   const now = pay(yearly);
   const marginal = marginalRate(yearly);
+  const gross = slip?.gross ?? yearly / 12;
+  const tax = now.tax / 12;
+  const deductions = slip ? slip.pf + slip.eobi + slip.other : 0;
+  const inHand = slip ? slip.inHand : gross - tax;
+  const label = deductions > 0 ? "In your hand a month" : "Take-home a month";
+  const after = deductions > 0 ? "after tax and deductions" : null;
   if (now.tax === 0) {
     return (
       <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-5" aria-live="polite">
-        <div className="text-sm text-emerald-900">Take-home a month</div>
-        <div className="text-4xl font-semibold tabular-nums text-emerald-800">{rs(yearly / 12)}</div>
+        <div className="text-sm text-emerald-900">{label}</div>
+        <div className="text-4xl font-semibold tabular-nums text-emerald-800">{rs(inHand)}</div>
         <p className="mt-2 text-sm text-emerald-900">
           No income tax: salaries up to {rs(TAX_FREE / 12)} a month ({rs(TAX_FREE)} a year) are tax-free.
           {yearly < TAX_FREE && <> You could earn {rs((TAX_FREE - yearly) / 12)} more a month before any tax is due.</>}
+          {after && <> Shown {after}.</>}
         </p>
       </section>
     );
@@ -33,18 +44,18 @@ export function Answer({ yearly }: { yearly: number }) {
   return (
     <section className="grid gap-3 sm:grid-cols-3" aria-live="polite">
       <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5">
-        <div className="text-sm text-emerald-900">Take-home a month</div>
-        <div className="text-3xl font-semibold tabular-nums text-emerald-800 sm:text-4xl">{rs(now.takeHome / 12)}</div>
-        <div className="mt-1 text-sm text-emerald-900 tabular-nums">{rs(now.takeHome)} a year</div>
+        <div className="text-sm text-emerald-900">{label}</div>
+        <div className="text-3xl font-semibold tabular-nums text-emerald-800 sm:text-4xl">{rs(inHand)}</div>
+        <div className="mt-1 text-sm text-emerald-900 tabular-nums">{after ? `${after}; ${rs(gross - tax)} after tax only` : `${rs(inHand * 12)} a year`}</div>
       </div>
       <div className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
         <div className="text-sm text-zinc-600">Tax a month</div>
-        <div className="text-3xl font-semibold tabular-nums">{rs(now.tax / 12)}</div>
+        <div className="text-3xl font-semibold tabular-nums">{rs(tax)}</div>
         <div className="mt-1 text-sm text-zinc-600 tabular-nums">{rs(now.tax)} a year, taken from your pay by your employer</div>
       </div>
       <div className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
         <div className="text-sm text-zinc-600">Of every Rs 100 you earn</div>
-        <div className="text-3xl font-semibold tabular-nums">Rs {fmt(now.effective * 100, 1)} <span className="text-base font-normal text-zinc-600">goes in tax</span></div>
+        <div className="text-3xl font-semibold tabular-nums">Rs {fmt(gross > 0 ? (tax / gross) * 100 : 0, 1)} <span className="text-base font-normal text-zinc-600">goes in tax</span></div>
         <div className="mt-1 text-sm text-zinc-600 tabular-nums">but Rs {fmt(marginal * 100, 0)} of every Rs 100 of a raise: your top slab&apos;s rate</div>
       </div>
     </section>

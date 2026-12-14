@@ -116,3 +116,63 @@ export function lakh(n: number): string | null {
   if (n >= 100_000) return `${say(n / 100_000)} lakh`;
   return null;
 }
+
+/** Medical allowance is tax-free up to this share of basic salary, when the employer doesn't also pay medical bills. */
+export const MEDICAL_EXEMPT_SHARE = 0.1;
+
+/** What a payslip shows, monthly. Everything but `gross` is optional (0 when not given). */
+export interface PayslipInput {
+  gross: number;
+  /** Needed for the medical limit and for a provident fund set as a % of basic. 0: not given. */
+  basic: number;
+  /** Medical allowance included in gross. */
+  medical: number;
+  /** The employee's provident fund share: a % of basic, or rupees. */
+  pf: { mode: "pct" | "rs"; value: number };
+  eobi: number;
+  other: number;
+}
+
+export interface Payslip {
+  gross: number;
+  /** The part of the medical allowance that isn't taxed. */
+  exemptMedical: number;
+  /** Medical allowance given without a basic salary, so its tax-free part can't be worked out. */
+  medicalNeedsBasic: boolean;
+  /** Provident fund set as a % of basic, without a basic salary. */
+  pfNeedsBasic: boolean;
+  taxable: number;
+  tax: number;
+  pf: number;
+  eobi: number;
+  other: number;
+  /** What reaches the bank account: gross less tax and every deduction. */
+  inHand: number;
+  /** Gross less tax only. */
+  takeHome: number;
+}
+
+/**
+ * A month's pay. Only the medical allowance changes the tax: up to 10% of basic is tax-free.
+ * Provident fund (the employee's share), EOBI and other deductions come out of pay after tax.
+ */
+export function payslip(i: PayslipInput, year: TaxYear = CURRENT): Payslip {
+  const gross = Math.max(0, i.gross);
+  const basic = Math.max(0, Math.min(i.basic, gross));
+  const medical = Math.max(0, Math.min(i.medical, gross));
+  const exemptMedical = Math.min(medical, basic * MEDICAL_EXEMPT_SHARE);
+  const taxable = gross - exemptMedical;
+  const tax = yearlyTax(taxable * 12, year) / 12;
+  const pfRaw = i.pf.mode === "pct" ? (basic * Math.min(100, Math.max(0, i.pf.value))) / 100 : Math.max(0, i.pf.value);
+  const takeHome = gross - tax;
+  // Deductions can't take more than what's left after tax.
+  const pf = Math.min(pfRaw, takeHome);
+  const eobi = Math.min(Math.max(0, i.eobi), takeHome - pf);
+  const other = Math.min(Math.max(0, i.other), takeHome - pf - eobi);
+  return {
+    gross, exemptMedical, taxable, tax, pf, eobi, other, takeHome,
+    medicalNeedsBasic: medical > 0 && basic === 0,
+    pfNeedsBasic: i.pf.mode === "pct" && i.pf.value > 0 && basic === 0,
+    inHand: takeHome - pf - eobi - other,
+  };
+}

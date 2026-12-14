@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { fmt } from "@/lib/format";
-import { CURRENT, MONTHLY_LIMITS, bonusTax, lakh, parseMonthly, pay } from "@/lib/salaryTax";
+import { CURRENT, MEDICAL_EXEMPT_SHARE, MONTHLY_LIMITS, bonusTax, lakh, parseMonthly, pay, payslip, yearlyTax, type Payslip } from "@/lib/salaryTax";
 import { Answer, BudgetCompare, SlabBreakdown, pc, rs } from "./SalaryTaxParts";
 import ShareButton from "./ShareButton";
 import { parseAmount } from "@/lib/zakat";
@@ -16,10 +16,18 @@ import { parseAmount } from "@/lib/zakat";
 
 type Period = "month" | "year";
 type WhatIf = "raise" | "bonus" | "offer";
-type Saved = { amount: string; period: Period; whatIf: WhatIf; raise: number; bonus: string; offer: string };
+type Saved = {
+  amount: string; period: Period; whatIf: WhatIf; raise: number; bonus: string; offer: string;
+  // Payslip details, all optional and monthly: they make "in hand" exact.
+  details: boolean; basic: string; medical: string; pfMode: "pct" | "rs"; pf: string; eobi: string; other: string;
+};
 
 const KEY = "salary-tax-v1";
-const EMPTY: Saved = { amount: "", period: "month", whatIf: "raise", raise: 10, bonus: "", offer: "" };
+const EMPTY: Saved = {
+  amount: "", period: "month", whatIf: "raise", raise: 10, bonus: "", offer: "",
+  details: false, basic: "", medical: "", pfMode: "pct", pf: "", eobi: "", other: "",
+};
+const NO_DETAILS = { basic: "", medical: "", pf: "", eobi: "", other: "" };
 const QUICK = [50_000, 100_000, 200_000, 500_000];
 
 function load(linked: number | null): Saved {
@@ -54,7 +62,17 @@ function Calculator({ linked }: { linked: number | null }) {
   }, [v]);
 
   const typed = parseAmount(v.amount);
-  const yearly = v.period === "month" ? typed * 12 : typed;
+  const grossYearly = v.period === "month" ? typed * 12 : typed;
+  const slip = payslip({
+    gross: grossYearly / 12,
+    basic: parseAmount(v.basic),
+    medical: parseAmount(v.medical),
+    pf: { mode: v.pfMode, value: parseAmount(v.pf) },
+    eobi: parseAmount(v.eobi),
+    other: parseAmount(v.other),
+  });
+  const yearly = slip.taxable * 12; // what the slabs apply to: gross less the tax-free medical allowance
+  const hasDetails = [v.basic, v.medical, v.pf, v.eobi, v.other].some((x) => parseAmount(x) > 0);
 
   return (
     <div className="space-y-4">
@@ -92,31 +110,36 @@ function Calculator({ linked }: { linked: number | null }) {
           ))}
         </div>
         <p className="mt-3 text-xs text-zinc-500">
-          Enter your taxable salary: leave out tax-free allowances, such as a medical allowance of up to 10% of basic pay when your
-          employer doesn&apos;t also pay your medical bills. Tax year {CURRENT.label} (July {CURRENT.year - 1} to June {CURRENT.year}), {CURRENT.law}.
+          Your gross salary: all your pay before tax and deductions. Tax year {CURRENT.label} (July {CURRENT.year - 1} to June {CURRENT.year}), {CURRENT.law}.
         </p>
+
+        <PayslipDetails v={v} set={set} slip={slip} />
       </section>
 
-      {yearly > 0 && (
+      {grossYearly > 0 && (
         <>
-          <Answer yearly={yearly} />
-          <ShareResult yearly={yearly} />
-          <Slabs yearly={yearly} />
+          <Answer yearly={yearly} slip={hasDetails ? slip : undefined} />
+          {hasDetails && <PayslipSummary slip={slip} />}
+          <ShareResult yearly={grossYearly} />
+          {yearly > 0 && <Slabs yearly={yearly} />}
           <div className="grid items-start gap-4 lg:grid-cols-2">
-            <WhatIfs yearly={yearly} v={v} set={set} />
+            <WhatIfs yearly={grossYearly} exempt={slip.exemptMedical * 12} v={v} set={set} />
             <BudgetCompare yearly={yearly} />
           </div>
         </>
       )}
-      {yearly === 0 && (
+      {grossYearly === 0 && (
         <p className="rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500">Type your salary, or pick one above, to see your tax.</p>
       )}
     </div>
   );
 }
 
-function WhatIfs({ yearly, v, set }: { yearly: number; v: Saved; set: (c: Partial<Saved>) => void }) {
-  const now = pay(yearly);
+/** `yearly` is gross; `exempt` the tax-free medical allowance for the year, which stays as it is. */
+function WhatIfs({ yearly, exempt, v, set }: { yearly: number; exempt: number; v: Saved; set: (c: Partial<Saved>) => void }) {
+  // Take-home (gross less tax) on a gross salary, the medical allowance's tax-free part left out of the tax.
+  const after = (gross: number) => gross - pay(Math.max(0, gross - exempt)).tax;
+  const now = { yearly, takeHome: after(yearly) };
   const tabs: [WhatIf, string][] = [["raise", "A raise"], ["bonus", "A bonus"], ["offer", "A job offer"]];
   return (
     <section className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
@@ -132,7 +155,8 @@ function WhatIfs({ yearly, v, set }: { yearly: number; v: Saved; set: (c: Partia
 
       <div className="mt-4 space-y-3" role="tabpanel">
         {v.whatIf === "raise" && (() => {
-          const next = pay(yearly * (1 + v.raise / 100));
+          const raised = yearly * (1 + v.raise / 100);
+          const next = { yearly: raised, takeHome: after(raised) };
           const gross = (next.yearly - yearly) / 12;
           const kept = (next.takeHome - now.takeHome) / 12;
           return (
@@ -152,7 +176,7 @@ function WhatIfs({ yearly, v, set }: { yearly: number; v: Saved; set: (c: Partia
 
         {v.whatIf === "bonus" && (() => {
           const bonus = parseAmount(v.bonus);
-          const tax = bonusTax(yearly, bonus);
+          const tax = bonusTax(Math.max(0, yearly - exempt), bonus);
           return (
             <>
               <Money label="Bonus (one-off)" value={v.bonus} onChange={(bonus) => set({ bonus })} />
@@ -163,7 +187,7 @@ function WhatIfs({ yearly, v, set }: { yearly: number; v: Saved; set: (c: Partia
 
         {v.whatIf === "offer" && (() => {
           const offer = parseAmount(v.offer) * 12;
-          const next = pay(offer);
+          const next = { yearly: offer, takeHome: after(offer) };
           const diff = (next.takeHome - now.takeHome) / 12;
           return (
             <>
@@ -239,5 +263,112 @@ function ShareResult({ yearly }: { yearly: number }) {
         label="Share result"
       />
     </div>
+  );
+}
+
+/** Optional payslip lines, folded away: most people only want the tax. All amounts a month. */
+function PayslipDetails({ v, set, slip }: { v: Saved; set: (c: Partial<Saved>) => void; slip: Payslip }) {
+  const filled = [v.basic, v.medical, v.pf, v.eobi, v.other].filter((x) => parseAmount(x) > 0).length;
+  return (
+    <div className="mt-4 border-t border-zinc-100 pt-3">
+      <button type="button" onClick={() => set({ details: !v.details })} aria-expanded={v.details}
+        className="flex w-full cursor-pointer items-center justify-between gap-3 text-left">
+        <span>
+          <span className="text-sm font-medium text-zinc-900">Payslip details <span className="font-normal text-zinc-500">(optional)</span></span>
+          <span className="block text-xs text-zinc-500">Medical allowance, provident fund, EOBI: for your exact money in hand{filled > 0 ? ` · ${filled} added` : ""}</span>
+        </span>
+        <svg aria-hidden viewBox="0 0 20 20" className={`h-5 w-5 shrink-0 text-zinc-500 transition-transform ${v.details ? "rotate-180" : ""}`} fill="currentColor">
+          <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z" />
+        </svg>
+      </button>
+
+      {v.details && (
+        <div className="mt-3 space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Basic salary" value={v.basic} onChange={(basic) => set({ basic })}
+              hint="From your payslip. Needed for the medical allowance limit and a provident fund in %." />
+            <Field label="Medical allowance" value={v.medical} onChange={(medical) => set({ medical })}
+              hint={`Part of your gross pay. Tax-free up to ${MEDICAL_EXEMPT_SHARE * 100}% of basic salary, if your employer doesn't also pay your medical bills.`}
+              warn={slip.medicalNeedsBasic ? "Add your basic salary to work out the tax-free part." : undefined}
+              good={slip.exemptMedical > 0 ? `${rs(slip.exemptMedical)} of it is tax-free.` : undefined} />
+            <div className="block text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-700">Provident fund, your share</span>
+                <span className="flex rounded-md border border-zinc-300 p-0.5 text-xs" role="radiogroup" aria-label="Provident fund given as">
+                  {([["pct", "% of basic"], ["rs", "Rs"]] as const).map(([mode, label]) => (
+                    <button key={mode} type="button" role="radio" aria-checked={v.pfMode === mode} onClick={() => set({ pfMode: mode, pf: "" })}
+                      className={`cursor-pointer rounded px-2 py-0.5 ${v.pfMode === mode ? "bg-zinc-800 text-white" : "text-zinc-600"}`}>
+                      {label}
+                    </button>
+                  ))}
+                </span>
+              </div>
+              <Field label="" aria="Provident fund, your share" unit={v.pfMode === "pct" ? "%" : "Rs"} value={v.pf} onChange={(pf) => set({ pf })}
+                hint={v.pfMode === "pct" ? `Often 8.33% or 10% of basic. ${slip.pf > 0 ? `That's ${rs(slip.pf)}. ` : ""}Comes out of your pay; it doesn't change your tax.` : "Comes out of your pay; it doesn't change your tax."}
+                warn={slip.pfNeedsBasic ? "Add your basic salary, or enter the amount in Rs." : undefined} />
+            </div>
+            <Field label="EOBI, your share" value={v.eobi} onChange={(eobi) => set({ eobi })} hint="Usually a few hundred rupees: see your payslip. It doesn't change your tax." />
+            <Field label="Other deductions" value={v.other} onChange={(other) => set({ other })} hint="Loan repayments, insurance and the like. They don't change your tax." />
+          </div>
+          {filled > 0 && (
+            <button type="button" onClick={() => set(NO_DETAILS)} className="cursor-pointer text-xs text-zinc-500 hover:text-rose-700">Clear payslip details</button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The month's pay as a payslip: from gross to what reaches the bank. */
+function PayslipSummary({ slip }: { slip: Payslip }) {
+  const withoutExemption = yearlyTax(slip.gross * 12) / 12;
+  const saved = withoutExemption - slip.tax;
+  const rows: [string, number, string?][] = [
+    ["Income tax", slip.tax],
+    ["Provident fund, your share", slip.pf, "still yours: saved in your fund"],
+    ["EOBI", slip.eobi],
+    ["Other deductions", slip.other],
+  ];
+  return (
+    <section className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
+      <h2 className="font-semibold">Your payslip, a month</h2>
+      <dl className="mt-3 text-sm tabular-nums">
+        <div className="flex justify-between py-1.5"><dt className="text-zinc-700">Gross pay</dt><dd className="font-medium">{rs(slip.gross)}</dd></div>
+        {rows.filter(([, amount]) => amount > 0.5).map(([label, amount, note]) => (
+          <div key={label} className="flex justify-between gap-3 border-t border-zinc-100 py-1.5">
+            <dt className="text-zinc-700">{label}{note && <span className="block text-xs text-zinc-500">{note}</span>}</dt>
+            <dd className="text-rose-700">− {rs(amount)}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between border-t-2 border-zinc-200 pt-2 text-base font-semibold">
+          <dt>In your hand</dt><dd className="text-emerald-700">{rs(slip.inHand)}</dd>
+        </div>
+      </dl>
+      {saved >= 1 && (
+        <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          {rs(slip.exemptMedical)} of your medical allowance is tax-free, which saves you {rs(saved)} in tax a month.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Field({ label, aria, value, onChange, hint, warn, good, unit = "Rs" }: {
+  label: string; aria?: string; value: string; onChange: (v: string) => void; hint?: string; warn?: string; good?: string; unit?: "Rs" | "%";
+}) {
+  return (
+    <label className="block text-sm">
+      {label && <span className="text-zinc-700">{label} <span className="text-xs text-zinc-400">a month</span></span>}
+      <span className={`mt-1 flex items-center rounded-lg border bg-white focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 ${warn ? "border-amber-400" : "border-zinc-300"}`}>
+        {unit === "Rs" && <span className="pl-3 text-zinc-500">Rs</span>}
+        <input type="text" inputMode="decimal" autoComplete="off" placeholder="0" value={value} aria-label={aria}
+          onChange={(e) => onChange(e.target.value.replace(/[^\d.,\s]/g, ""))}
+          className="w-full min-w-0 rounded-lg bg-transparent px-3 py-2 tabular-nums outline-none" />
+        {unit === "%" && <span className="pr-3 text-zinc-500">%</span>}
+      </span>
+      {warn && <span className="mt-1 block text-xs text-amber-800">{warn}</span>}
+      {good && <span className="mt-1 block text-xs text-emerald-700">{good}</span>}
+      {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
+    </label>
   );
 }
