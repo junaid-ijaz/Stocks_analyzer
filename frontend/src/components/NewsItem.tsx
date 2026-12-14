@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MARKET_DATA } from "@/lib/features";
 import type { Effect, MarketNewsItem } from "@/lib/api";
 
 const STYLE: Record<Effect, string> = {
@@ -51,7 +52,9 @@ export default function NewsItem({ item: n, onSector }: { item: MarketNewsItem; 
           <SectorList label="Helps" effect="positive" names={helped.map((s) => s.name)} onSector={onSector} />
           <SectorList label="Hurts" effect="negative" names={hurt.map((s) => s.name)} onSector={onSector} />
           {n.companies.map((c) => (
-            <Link key={c.symbol} href={`/stock/${c.symbol}`} className="font-medium text-emerald-700 hover:underline">{c.symbol} <span className="font-normal text-zinc-600">{c.name}</span></Link>
+            MARKET_DATA
+              ? <Link key={c.symbol} href={`/stock/${c.symbol}`} className="font-medium text-emerald-700 hover:underline">{c.symbol} <span className="font-normal text-zinc-600">{c.name}</span></Link>
+              : <span key={c.symbol} className="font-medium text-zinc-800">{c.symbol} <span className="font-normal text-zinc-600">{c.name}</span></span>
           ))}
           {company.length > 0 && <SectorList label="Sector" effect="neutral" names={company.map((s) => s.name)} onSector={onSector} />}
         </div>

@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from . import db, psx, service
 from .config import settings
+from .licence import NeedsMarketData
 
 log = logging.getLogger(__name__)
 
@@ -183,7 +184,7 @@ async def live_prices() -> dict[str, float]:
         raise HTTPException(502, f"Can't get prices from PSX right now: {exc}")
 
 
-@router.put("/watchlist/{symbol}", status_code=204)
+@router.put("/watchlist/{symbol}", status_code=204, dependencies=[NeedsMarketData])
 async def watch(symbol: str, user: User):
     symbol = await known_symbol(symbol)
     if db.execute("SELECT COUNT(*) AS n FROM watchlist WHERE user_id = ?", (user["id"],))[0]["n"] >= MAX_WATCHED:
@@ -207,7 +208,7 @@ def owned(user_id: int) -> list[dict[str, Any]]:
     return [dict(r) for r in db.execute("SELECT symbol, shares, cost FROM holdings WHERE user_id = ? ORDER BY symbol", (user_id,))]
 
 
-@router.put("/portfolio/{symbol}", status_code=204)
+@router.put("/portfolio/{symbol}", status_code=204, dependencies=[NeedsMarketData])
 async def own(symbol: str, user: User, body: Holding):
     symbol = await known_symbol(symbol)
     mine = {h["symbol"] for h in owned(user["id"])}
@@ -236,7 +237,7 @@ def _alert(r: Any) -> dict[str, Any]:
     return {k: r[k] for k in ("id", "symbol", "direction", "target", "created_at", "triggered_at", "triggered_price")} | {"seen": bool(r["seen"])}
 
 
-@router.post("/alerts", status_code=201)
+@router.post("/alerts", status_code=201, dependencies=[NeedsMarketData])
 async def add_alert(user: User, body: NewAlert):
     """The direction follows from today's price: a target above it means "rises to", below it "falls to"."""
     symbol, target = body.symbol.upper().strip(), round(body.target, 2)

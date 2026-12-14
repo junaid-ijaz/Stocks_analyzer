@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Effect, MarketNews } from "@/lib/api";
+import { MARKET_DATA } from "@/lib/features";
 import NewsItem, { ARROW, newsDay } from "./NewsItem";
 
 const FILTERS: { key: Effect | "all"; label: string }[] = [
@@ -112,7 +113,9 @@ export default function NewsFeed({ news }: { news: MarketNews }) {
         {list.length > shown && <button type="button" onClick={() => setShown(shown + PAGE)} className="mt-3 w-full cursor-pointer rounded-lg border border-zinc-200 bg-white py-2.5 text-sm font-medium hover:bg-zinc-50">Show more</button>}
         <p className="mt-4 text-xs leading-relaxed text-zinc-500">
           Good or bad is worked out automatically from the headline, so it can be wrong. Read the full story before you act on it.
-          News doesn&apos;t change our fair values or buying prices. Sources: {news.sources.join(", ")} and PSX announcements.
+          {MARKET_DATA
+            ? <>News doesn&apos;t change our fair values or buying prices. Sources: {news.sources.join(", ")} and PSX announcements.</>
+            : <>Sources: {news.sources.join(", ")}.</>}
         </p>
       </div>
     </div>

@@ -186,7 +186,7 @@ def latest() -> dict[str, Any]:
         items.append({"kind": "news", **dict(r), "date_only": False, **found})
     items = merge_stories(items)
     seen = set()
-    for snap in snapshots.values():
+    for snap in snapshots.values() if settings.market_data else ():  # PSX announcements are PSX data
         for a in snap.get("announcements", []):
             key = (snap.get("name"), a.get("date"), a.get("title"))
             if key not in seen and (item := announcement_item(snap, a, since)):

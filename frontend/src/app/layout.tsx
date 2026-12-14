@@ -8,6 +8,7 @@ import HeaderAccount from "@/components/HeaderAccount";
 import MobileNav from "@/components/MobileNav";
 import ToolsMenu from "@/components/ToolsMenu";
 import JsonLd from "@/components/JsonLd";
+import { MARKET_DATA } from "@/lib/features";
 import { SITE_URL } from "@/lib/seo";
 import { TOOLS } from "@/lib/tools";
 import ScrollToTop from "@/components/ScrollToTop";
@@ -20,7 +21,9 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   metadataBase: new URL("https://fairlightvalue.com"),
   title: { default: "Fairlight Value: Pakistan stocks, clearly valued", template: "%s · Fairlight Value" },
-  description: "Fair values, financial health, dividends and news for every Pakistan Stock Exchange company, explained in plain language.",
+  description: MARKET_DATA
+    ? "Fair values, financial health, dividends and news for every Pakistan Stock Exchange company, explained in plain language."
+    : "Free, private calculators for Pakistan: zakat, salary tax and choosing a stock broker. PSX fair values coming soon.",
   applicationName: "Fairlight Value",
   openGraph: { siteName: "Fairlight Value", type: "website", locale: "en_PK" },
   twitter: { card: "summary_large_image" },
@@ -61,11 +64,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Logo />
               <span className="hidden whitespace-nowrap sm:inline"><span className="font-semibold">Fairlight</span> <span className="font-normal text-zinc-500">Value</span></span>
             </Link>
-            <SearchBox />
+            {MARKET_DATA ? <SearchBox /> : <div className="flex-1" />}
             <Link href="/news" className="flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100 sm:px-3"><svg aria-hidden viewBox="0 0 24 24" className="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" /></svg>News</Link>
             <ToolsMenu />
             <MobileNav />
-            <HeaderAccount />
+            {MARKET_DATA && <HeaderAccount />}
           </div>
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
@@ -75,9 +78,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/news" className="text-zinc-700 hover:text-emerald-700">Market news</Link>
           </nav>
           <p className="mx-auto max-w-7xl px-4 py-4 text-xs leading-relaxed text-zinc-500">
-            For information and education only, not investment advice. Prices and financials come from the PSX
-            Data Portal and may be delayed. Fair values are estimates that depend on the assumptions shown on each
-            stock page. Do your own research before you invest. We use Google Analytics to count visits.
+            For information and education only, not investment advice.{" "}
+            {MARKET_DATA
+              ? "Prices and financials come from the PSX Data Portal and may be delayed. Fair values are estimates that depend on the assumptions shown on each stock page. Do your own research before you invest."
+              : "Calculators give estimates: check important figures with a scholar, tax adviser or your broker."}{" "}
+            We use Google Analytics to count visits.
             <span className="mt-1 block">© Fairlight Value</span>
           </p>
         </footer>

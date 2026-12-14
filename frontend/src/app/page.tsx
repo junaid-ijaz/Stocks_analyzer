@@ -9,7 +9,9 @@ import RequiredReturn from "@/components/RequiredReturn";
 import RefreshStatus from "@/components/RefreshStatus";
 import SectorMoves from "@/components/charts/SectorMoves";
 import ValuationMap from "@/components/charts/ValuationMap";
+import ComingSoon from "@/components/ComingSoon";
 import { apiGet, type Group, type Market } from "@/lib/api";
+import { MARKET_DATA } from "@/lib/features";
 import { changeColor, pct } from "@/lib/format";
 
 const GROUPS: { key: Group; label: string }[] = [
@@ -37,6 +39,13 @@ const GROUP_META: Record<Group, { title: string; description: string; canonical:
 };
 
 export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
+  if (!MARKET_DATA) {
+    return {
+      title: { absolute: "Fairlight Value: zakat, salary tax and investing tools for Pakistan" },
+      description: "Free, private calculators for Pakistan: zakat with today's gold and silver prices, salary tax under this year's slabs, and how to choose a stock broker. PSX fair values coming soon.",
+      alternates: { canonical: "/" },
+    };
+  }
   const { group } = await searchParams;
   const meta = GROUP_META[GROUPS.find((g) => g.key === group)?.key ?? "all"];
   // absolute: the home page title stands alone, without the " · Fairlight Value" template.
@@ -44,10 +53,25 @@ export async function generateMetadata({ searchParams }: PageProps<"/">): Promis
 }
 
 export default function Home({ searchParams }: PageProps<"/">) {
+  if (!MARKET_DATA) return <ComingHome />;
   return (
     <Suspense fallback={<MarketSkeleton />}>
       <MarketPage searchParams={searchParams} />
     </Suspense>
+  );
+}
+
+/** Until PSX licenses its data to us: what is coming, the tools that work now, and the news. */
+function ComingHome() {
+  return (
+    <div className="space-y-8">
+      <ComingSoon title="Pakistan stocks, clearly valued">
+        <p>Fair values, financial health and dividends for every PSX company, explained in plain language.</p>
+      </ComingSoon>
+      <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-zinc-200/60" />}>
+        <LatestNews />
+      </Suspense>
+    </div>
   );
 }
 

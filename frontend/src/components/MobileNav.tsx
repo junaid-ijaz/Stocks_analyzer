@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef } from "react";
+import { MARKET_DATA } from "@/lib/features";
 import { TOOLS } from "@/lib/tools";
 import { NewMark } from "./ToolsMenu";
 
@@ -21,8 +22,12 @@ export default function MobileNav() {
           <Link key={t.href} href={t.href} onClick={close} className={link}>{t.name}{t.isNew && <NewMark />}</Link>
         ))}
         <Link href="/tools" onClick={close} className={`${link} text-emerald-700`}>All tools →</Link>
-        <div className="my-1 border-t border-zinc-100" />
-        <Link href="/watchlist" onClick={close} className={link}>Watchlist and alerts</Link>
+        {MARKET_DATA && (
+          <>
+            <div className="my-1 border-t border-zinc-100" />
+            <Link href="/watchlist" onClick={close} className={link}>Watchlist and alerts</Link>
+          </>
+        )}
       </nav>
     </div>
   );

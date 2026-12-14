@@ -17,7 +17,9 @@ import PeerChart from "@/components/charts/PeerChart";
 import PriceChart from "@/components/charts/PriceChart";
 import { Card, MetricBars, QualityCard, RangeBar, ValuationCard } from "@/components/StockCards";
 import { WatchButtons } from "@/components/WatchButtons";
+import ComingSoon from "@/components/ComingSoon";
 import { ApiError, apiGet, type StockAnalysis } from "@/lib/api";
+import { MARKET_DATA } from "@/lib/features";
 import { changeColor, fmt, pct, rs } from "@/lib/format";
 import { stockDescription, stockDescriptionFallback, stockSummary, stockTitle } from "@/lib/seo";
 
@@ -28,6 +30,8 @@ const SECTIONS = [
 
 export async function generateMetadata({ params }: PageProps<"/stock/[symbol]">): Promise<Metadata> {
   const symbol = (await params).symbol.toUpperCase();
+  // Not for search engines until the page has its figures back.
+  if (!MARKET_DATA) return { title: `${symbol}: coming soon`, robots: { index: false, follow: true } };
   const path = `/stock/${encodeURIComponent(symbol)}`; // one address per company, whatever the case typed
   let summary;
   try {
@@ -50,6 +54,13 @@ export async function generateMetadata({ params }: PageProps<"/stock/[symbol]">)
 }
 
 export default function StockPage({ params }: PageProps<"/stock/[symbol]">) {
+  if (!MARKET_DATA) {
+    return (
+      <ComingSoon title="Company pages are coming soon">
+        <p>Each company will get its share price, an estimated fair value, a health score, dividends and news, explained in plain language.</p>
+      </ComingSoon>
+    );
+  }
   return (
     <Suspense fallback={<StockSkeleton />}>
       <Stock params={params} />

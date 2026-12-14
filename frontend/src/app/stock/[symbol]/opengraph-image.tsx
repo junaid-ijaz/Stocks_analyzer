@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { MARKET_DATA } from "@/lib/features";
 import { fmt } from "@/lib/format";
 import { OG_COLORS, OG_SIZE, OgFrame, ogFonts } from "@/lib/og";
 import { stockSummary } from "@/lib/seo";
@@ -10,7 +11,8 @@ export const alt = "Share price, estimated fair value, financial health and divi
 /** The link preview for a company: its price and the three figures people come for. */
 export default async function Image({ params }: { params: Promise<{ symbol: string }> }) {
   const symbol = (await params).symbol.toUpperCase();
-  const s = await stockSummary(symbol).catch(() => null); // no figures: still a tidy card with the name
+  // No figures (or no PSX data licence yet): still a tidy card with the symbol.
+  const s = MARKET_DATA ? await stockSummary(symbol).catch(() => null) : null;
 
   // Same meaning as the badges on the site: green cheap, red dear, grey fair, amber "look closer".
   const label = s?.valuation_label;

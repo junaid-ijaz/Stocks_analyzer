@@ -10,6 +10,9 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="PSX_", extra="ignore")
 
+    # Show PSX prices and company data. Off until PSX grants a data licence (see licence.py).
+    market_data: bool = False
+
     db_path: Path = Path(__file__).resolve().parent.parent / "data" / "psx.sqlite3"
 
     # Be polite to the PSX portal: one request at a time, with a pause between them.

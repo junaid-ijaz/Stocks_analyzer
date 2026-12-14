@@ -17,6 +17,7 @@ from . import accounts, alerts, brokers, db, history, insiders, live, market_moo
 from .analysis.dividends import read_letters, stored_letters
 from .analysis.common import PKT
 from .config import settings
+from .licence import NeedsMarketData
 from .analysis.income import PERIODS as INCOME_PERIODS, TAX as INCOME_TAX, plan as income_plan
 from .analysis.income_backtest import PERIODS as TEST_PERIODS, simulate as income_test
 from .analysis.portfolio import checkup
@@ -36,7 +37,10 @@ SYMBOL = re.compile(r"^[A-Z0-9]{1,12}$")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.conn()
-    tasks = [asyncio.create_task(service.refresh_all(only_stale=True)), asyncio.create_task(alerts.watch_prices()), asyncio.create_task(market_news.watch_news()), asyncio.create_task(track_record.keep_record()), asyncio.create_task(market_mood.keep_score()), asyncio.create_task(service.keep_prices_fresh()), asyncio.create_task(service.keep_markets_ready()), asyncio.create_task(brokers.keep_fresh())]
+    jobs = [market_news.watch_news()]  # newspaper headlines: not PSX data
+    if settings.market_data:
+        jobs += [service.refresh_all(only_stale=True), alerts.watch_prices(), track_record.keep_record(), market_mood.keep_score(), service.keep_prices_fresh(), service.keep_markets_ready(), brokers.keep_fresh()]
+    tasks = [asyncio.create_task(job) for job in jobs]
     yield
     for task in tasks:
         task.cancel()
@@ -77,7 +81,7 @@ async def health():
     return {"ok": True, "claude": claude_available()}
 
 
-@app.get("/api/market")
+@app.get("/api/market", dependencies=[NeedsMarketData])
 async def market(r: RequiredReturn, group: Literal["all", "kse100", "kse30"] = "all"):
     try:
         data = await service.market_overview(group, r)
@@ -86,13 +90,13 @@ async def market(r: RequiredReturn, group: Literal["all", "kse100", "kse30"] = "
     return {**data, "disclaimer": DISCLAIMER}
 
 
-@app.get("/api/market/prices")
+@app.get("/api/market/prices", dependencies=[NeedsMarketData])
 async def market_prices():
     """How fresh the prices are (the same for every group), and whether newer ones are on the way."""
     return service.prices_status()
 
 
-@app.get("/api/market/stream")
+@app.get("/api/market/stream", dependencies=[NeedsMarketData])
 async def market_stream(group: Literal["all", "kse100", "kse30"] = "all"):
     """Server-sent events: the group's price status now, then again each time new prices are ready."""
 
@@ -125,7 +129,7 @@ def sse(data: dict) -> str:
     return f"event: prices\ndata: {json.dumps(data)}\n\n"
 
 
-@app.post("/api/market/prices")
+@app.post("/api/market/prices", dependencies=[NeedsMarketData])
 async def refresh_market_prices():
     """Fetch the latest prices from PSX now, for every group (at most once a minute)."""
     try:
@@ -134,7 +138,7 @@ async def refresh_market_prices():
         raise HTTPException(502, f"Couldn't reach PSX for the latest prices: {exc}")
 
 
-@app.get("/api/watchlist")
+@app.get("/api/watchlist", dependencies=[NeedsMarketData])
 async def watchlist(user: accounts.User, r: RequiredReturn):
     """The signed-in user's companies with today's figures."""
     try:
@@ -143,7 +147,7 @@ async def watchlist(user: accounts.User, r: RequiredReturn):
         raise HTTPException(502, str(exc))
 
 
-@app.get("/api/portfolio")
+@app.get("/api/portfolio", dependencies=[NeedsMarketData])
 async def portfolio(user: accounts.User, r: RequiredReturn, response: Response):
     """The signed-in user's shares and a check-up of them."""
     response.headers["Cache-Control"] = "no-store"
@@ -156,7 +160,7 @@ async def portfolio(user: accounts.User, r: RequiredReturn, response: Response):
     return checkup(holdings, {row["symbol"]: row for row in rows}, items)
 
 
-@app.get("/api/income-plan")
+@app.get("/api/income-plan", dependencies=[NeedsMarketData])
 async def income(
     r: RequiredReturn,
     amount: float = Query(20000, gt=0, le=100_000_000, allow_inf_nan=False),
@@ -179,7 +183,7 @@ async def income(
     return await run_in_threadpool(income_plan, amount, period, tax, count, shariah, rows, dividends, db.average_traded(), today, chosen)
 
 
-@app.get("/api/income-backtest")
+@app.get("/api/income-backtest", dependencies=[NeedsMarketData])
 async def income_backtest(
     pick: str = Query(..., max_length=600, description="SYMBOL:rupees pairs, comma-separated"),
     months: int = 12,
@@ -214,7 +218,7 @@ async def income_backtest(
     return await run_in_threadpool(income_test, picks, data, months, INCOME_TAX[tax], goal, datetime.now(PKT).date())
 
 
-@app.get("/api/news-mood")
+@app.get("/api/news-mood", dependencies=[NeedsMarketData])
 async def news_mood():
     """Does the news since the last close point to a positive or negative start? Information only."""
     return await market_mood.current()
@@ -226,12 +230,12 @@ async def news():
     return await run_in_threadpool(market_news.latest)
 
 
-@app.get("/api/search")
+@app.get("/api/search", dependencies=[NeedsMarketData])
 async def search():
     return await service.search_list()
 
 
-@app.get("/api/brokers")
+@app.get("/api/brokers", dependencies=[NeedsMarketData])
 async def broker_list(response: Response):
     """Every PSX broker with its status, PSX's monthly rankings and who opens accounts online."""
     found = await brokers.brokers()
@@ -251,7 +255,7 @@ async def metal_prices(response: Response):
     return found
 
 
-@app.get("/api/stocks/{symbol}/summary")
+@app.get("/api/stocks/{symbol}/summary", dependencies=[NeedsMarketData])
 async def stock_summary(symbol: str):
     """A company's headline figures, for page titles, search results and share images. Fast: read
     from the market table kept ready in memory, at the default required return, never from PSX."""
@@ -261,7 +265,7 @@ async def stock_summary(symbol: str):
     return row
 
 
-@app.get("/api/stocks/{symbol}")
+@app.get("/api/stocks/{symbol}", dependencies=[NeedsMarketData])
 async def stock(symbol: str, background: BackgroundTasks, r: RequiredReturn):
     symbol = clean_symbol(symbol)
     try:
@@ -290,7 +294,7 @@ async def stock(symbol: str, background: BackgroundTasks, r: RequiredReturn):
     }
 
 
-@app.get("/api/stocks/{symbol}/news")
+@app.get("/api/stocks/{symbol}/news", dependencies=[NeedsMarketData])
 async def stock_news(symbol: str, r: RequiredReturn, ai: bool = Query(True, description="Use Claude when available")):
     symbol = clean_symbol(symbol)
     try:
@@ -303,12 +307,12 @@ async def stock_news(symbol: str, r: RequiredReturn, ai: bool = Query(True, desc
     return {"news": news, "news_summary": news_summary(news), "claude": use_claude}
 
 
-@app.get("/api/stocks/{symbol}/history")
+@app.get("/api/stocks/{symbol}/history", dependencies=[NeedsMarketData])
 async def stock_history(symbol: str):
     return await history.price_candles(clean_symbol(symbol))
 
 
-@app.get("/api/stocks/{symbol}/dividends")
+@app.get("/api/stocks/{symbol}/dividends", dependencies=[NeedsMarketData])
 async def stock_dividends(symbol: str):
     """Reads any unread results letters now (can take ~10 s on first call)."""
     symbol = clean_symbol(symbol)
@@ -320,7 +324,7 @@ async def stock_dividends(symbol: str):
     return service.analyse(page)["dividends"]
 
 
-@app.get("/api/stocks/{symbol}/insiders")
+@app.get("/api/stocks/{symbol}/insiders", dependencies=[NeedsMarketData])
 async def stock_insiders(symbol: str):
     """Insider trades, for information only. Reads any new forms first (a few seconds each)."""
     symbol = clean_symbol(symbol)
@@ -331,12 +335,12 @@ async def stock_insiders(symbol: str):
     return insiders.history(symbol)
 
 
-@app.post("/api/refresh")
+@app.post("/api/refresh", dependencies=[NeedsMarketData])
 async def refresh(background: BackgroundTasks):
     background.add_task(service.refresh_all)
     return {"started": not service.refresh_state["running"], "state": service.refresh_state}
 
 
-@app.get("/api/refresh")
+@app.get("/api/refresh", dependencies=[NeedsMarketData])
 async def refresh_status():
     return service.refresh_state

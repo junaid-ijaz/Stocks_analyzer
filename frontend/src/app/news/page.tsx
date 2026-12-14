@@ -3,10 +3,11 @@ import { Suspense } from "react";
 import NewsFeed from "@/components/NewsFeed";
 import NewsMood from "@/components/NewsMood";
 import { apiGet, type MarketNews } from "@/lib/api";
+import { MARKET_DATA } from "@/lib/features";
 
 export const metadata: Metadata = {
   title: "Pakistan stock market news and what it means",
-  description: "Business headlines from Pakistani newspapers, with the likely effect on the PSX and each sector, and whether today's news leans positive or negative for the next session.",
+  description: "Business headlines from Pakistani newspapers, with the likely effect on the PSX and each sector.",
   alternates: { canonical: "/news" },
 };
 
@@ -17,9 +18,11 @@ export default function NewsPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Market news</h1>
         <p className="mt-1 max-w-3xl text-sm text-zinc-600">Is the news good or bad for the stock market, and which sectors does it affect?</p>
       </div>
-      <Suspense fallback={<div className="h-56 animate-pulse rounded-xl bg-zinc-200/60" />}>
-        <NewsMood />
-      </Suspense>
+      {MARKET_DATA && (
+        <Suspense fallback={<div className="h-56 animate-pulse rounded-xl bg-zinc-200/60" />}>
+          <NewsMood />
+        </Suspense>
+      )}
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-zinc-200/60" />}>
         <News />
       </Suspense>

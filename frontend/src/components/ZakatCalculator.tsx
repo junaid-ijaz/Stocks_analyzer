@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { SearchCompany } from "@/lib/api";
+import { MARKET_DATA } from "@/lib/features";
 import { fmt } from "@/lib/format";
 import { searchCompanies, splitName } from "@/lib/search";
 import { NISAB_TOLA, RATE, calculate, parseAmount, type Intent, type Metal, type ZakatInput } from "@/lib/zakat";
@@ -10,11 +11,13 @@ import { useAccount } from "./Account";
 
 /**
  * Zakat calculator. Everything typed stays in this browser (localStorage): nothing is sent to us.
- * Share prices are today's, from our own market data. Gold and silver prices are filled in from
+ * Share prices are today's, from our own market data, or typed by the user while that is off
+ * (lib/features.ts). Gold and silver prices are filled in from
  * today's world prices (/api/metals) until the user types their own.
  */
 
-type ShareRow = { symbol: string; name: string; shares: string; intent: Intent; pct: string };
+/** `price`: typed by the user, used while we don't show PSX prices. */
+type ShareRow = { symbol: string; name: string; shares: string; intent: Intent; pct: string; price?: string };
 type Saved = {
   nisab: Metal;
   goldPrice: string; silverPrice: string;
@@ -82,7 +85,7 @@ function Calculator() {
 
   useEffect(() => {
     let live = true;
-    fetch("/api/search")
+    if (MARKET_DATA) fetch("/api/search")
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((list: SearchCompany[]) => {
         if (!live) return;
@@ -125,7 +128,7 @@ function Calculator() {
     silverTola: parseAmount(v.silverTola),
     shares: v.shares.map((s) => ({
       symbol: s.symbol, name: s.name, shares: parseAmount(s.shares),
-      price: bySymbol.get(s.symbol)?.price ?? null,
+      price: MARKET_DATA ? bySymbol.get(s.symbol)?.price ?? null : parseAmount(s.price ?? "") || null,
       intent: s.intent, zakatablePct: s.pct.trim() === "" ? null : parseAmount(s.pct),
     })),
     otherInvestments: parseAmount(v.other),
@@ -136,7 +139,7 @@ function Calculator() {
   };
   const r = calculate(input);
 
-  const owned = Object.entries(me?.holdings ?? {}).filter(([symbol]) => !v.shares.some((s) => s.symbol === symbol));
+  const owned = Object.entries(MARKET_DATA ? me?.holdings ?? {} : {}).filter(([symbol]) => !v.shares.some((s) => s.symbol === symbol));
   function addShares(rows: { symbol: string; shares?: number }[]) {
     const fresh = rows
       .filter((row) => !v.shares.some((s) => s.symbol === row.symbol))
@@ -193,7 +196,7 @@ function Calculator() {
           </div>
         </Section>
 
-        <Section title="3. Shares on the PSX" note="Valued at today's price. How much of each counts depends on why you hold it.">
+        <Section title="3. Shares on the PSX" note={MARKET_DATA ? "Valued at today's price. How much of each counts depends on why you hold it." : "Enter today's price for each, from your broker's app. How much of each counts depends on why you hold it."}>
           <details className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
             <summary className="cursor-pointer font-medium">Bought to sell, or held for dividends?</summary>
             <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -208,11 +211,22 @@ function Calculator() {
                 const price = input.shares[i].price;
                 return (
                   <li key={s.symbol} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto] sm:items-start">
-                    <div className="min-w-0">
-                      <Link href={`/stock/${s.symbol}`} className="font-semibold hover:text-emerald-700">{s.symbol}</Link>
-                      <div className="truncate text-xs text-zinc-500">{splitName(s.name).name}</div>
-                      <div className="text-xs text-zinc-500 tabular-nums">{price != null ? `Rs ${fmt(price)} a share` : companies ? "No price today" : "Loading price…"}</div>
-                    </div>
+                    {MARKET_DATA ? (
+                      <div className="min-w-0">
+                        <Link href={`/stock/${s.symbol}`} className="font-semibold hover:text-emerald-700">{s.symbol}</Link>
+                        <div className="truncate text-xs text-zinc-500">{splitName(s.name).name}</div>
+                        <div className="text-xs text-zinc-500 tabular-nums">{price != null ? `Rs ${fmt(price)} a share` : companies ? "No price today" : "Loading price…"}</div>
+                      </div>
+                    ) : (
+                      <div className="min-w-0 space-y-2">
+                        <label className="block text-sm">
+                          <span className="text-xs text-zinc-500">Company</span>
+                          <input type="text" value={s.name} onChange={(e) => setShare(i, { name: e.target.value.slice(0, 80) })} placeholder="e.g. OGDC" autoComplete="off"
+                            className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+                        </label>
+                        <Amount label="Price a share, today" value={s.price ?? ""} onChange={(p) => setShare(i, { price: p })} compact />
+                      </div>
+                    )}
                     <Amount label="Shares" unit="" value={s.shares} onChange={(shares) => setShare(i, { shares })} compact />
                     <div className="space-y-2">
                       <label className="block text-sm">
@@ -241,7 +255,13 @@ function Calculator() {
           )}
           {pricesFailed && <p className="text-sm text-rose-700">Today&apos;s share prices couldn&apos;t be loaded. Reload the page to try again.</p>}
           <div className="flex flex-wrap items-start gap-2">
-            {companies && v.shares.length < MAX_SHARES && <AddCompany companies={companies} onAdd={(symbol) => addShares([{ symbol }])} />}
+            {MARKET_DATA && companies && v.shares.length < MAX_SHARES && <AddCompany companies={companies} onAdd={(symbol) => addShares([{ symbol }])} />}
+            {!MARKET_DATA && v.shares.length < MAX_SHARES && (
+              <button type="button" onClick={() => set({ shares: [...v.shares, { symbol: `own-${Date.now()}`, name: "", shares: "", intent: "hold", pct: "", price: "" }] })}
+                className="cursor-pointer rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100">
+                + Add a company
+              </button>
+            )}
             {owned.length > 0 && (
               <button type="button" onClick={() => addShares(owned.map(([symbol, h]) => ({ symbol, shares: h.shares })))}
                 className="cursor-pointer rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100">
@@ -317,7 +337,7 @@ function Summary({ r, metal, onReset }: { r: ReturnType<typeof calculate>; metal
         )}
       </div>
       {r.shares.some((s) => s.fullValueToBeSafe) && <p className="text-xs text-zinc-500">Dividend holdings without a zakatable % are counted at full value, to be safe.</p>}
-      {r.unpriced.length > 0 && <p className="text-xs text-amber-800">No price today for {r.unpriced.join(", ")}: not included.</p>}
+      {r.unpriced.length > 0 && <p className="text-xs text-amber-800">{MARKET_DATA ? `No price today for ${r.unpriced.join(", ")}: not included.` : "Shares without a price aren't included yet: enter today's price for each."}</p>}
       <p className="text-xs text-zinc-500">Saved in this browser only, never sent to us. For your own situation, ask a scholar you trust.</p>
       <button type="button" onClick={() => confirm("Clear everything you've entered?") && onReset()} className="cursor-pointer text-xs text-zinc-500 hover:text-rose-700">Start again</button>
     </aside>
