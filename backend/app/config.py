@@ -13,9 +13,9 @@ class Settings(BaseSettings):
     db_path: Path = Path(__file__).resolve().parent.parent / "data" / "sales.sqlite3"
 
     # Be polite to the brands' shops: one request at a time, with a pause between them.
-    request_delay_seconds: float = 3.0
+    request_delay_seconds: float = 8.0
     # When a shop says "too many requests": wait this long, then twice as long, and so on.
-    slow_down_seconds: float = 20.0
+    slow_down_seconds: float = 60.0
     user_agent: str = "Mozilla/5.0 (compatible; FairlightValue/1.0; +https://fairlightvalue.com)"
     # How often each brand's prices are read again.
     check_every_hours: float = 6

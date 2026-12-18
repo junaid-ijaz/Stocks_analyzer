@@ -20,17 +20,18 @@ LOOK_EVERY = timedelta(minutes=10)  # how often to see whether a brand is due
 async def check(client: httpx.AsyncClient, brand: Brand) -> None:
     when = db.now_iso()
     try:
-        items = await shopify.products(client, brand)
+        items, complete = await shopify.products(client, brand)
         if not items:
             raise ValueError("the shop listed no products")
-    except (httpx.HTTPError, ValueError) as exc:
+    except (httpx.HTTPError, ValueError, shopify.SlowedDown) as exc:
         log.warning("%s: %s", brand.name, exc)
         db.save_failure(brand.slug, f"{type(exc).__name__}: {exc}", when)
         return
-    summary = summarise(brand, items)
-    db.record_sale(brand.slug, summary["status"] == "sale", summary["max_off"], when)  # before saving: it looks at the last check
+    summary = {**summarise(brand, items), "complete": complete}
+    if complete:  # part of a shop can't say when a sale starts or ends
+        db.record_sale(brand.slug, summary["status"] == "sale", summary["max_off"], when)  # before saving: it looks at the last check
     db.save_summary(brand.slug, summary, when)
-    log.info("%s: %d products, %d on sale, up to %d%% off", brand.name, summary["items"], summary["on_sale_items"], summary["max_off"])
+    log.info("%s: %d products%s, %d on sale, up to %d%% off", brand.name, summary["items"], "" if complete else " (partial)", summary["on_sale_items"], summary["max_off"])
 
 
 def due(tried_at: str | None, now: datetime) -> bool:

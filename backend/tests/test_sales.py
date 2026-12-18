@@ -137,4 +137,22 @@ def test_waits_when_asked_to_slow_down(monkeypatch):
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
             return await shopify.products(client, GUL)
-    assert len(asyncio.run(run())) == 1 and calls == ["1", "1"]
+    found, complete = asyncio.run(run())
+    assert len(found) == 1 and complete and calls == ["1", "1"]
+
+
+def test_keeps_pages_read_when_told_to_stop(monkeypatch):
+    monkeypatch.setattr(shopify, "PAGE_SIZE", 1)
+    monkeypatch.setattr(shopify.settings, "slow_down_seconds", 0)
+    monkeypatch.setattr(shopify.settings, "request_delay_seconds", 0)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params["page"] == "1":
+            return httpx.Response(200, json={"products": [product(pid=1, handle="a")]})
+        return httpx.Response(429)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await shopify.products(client, GUL)
+    found, complete = asyncio.run(run())
+    assert len(found) == 1 and not complete

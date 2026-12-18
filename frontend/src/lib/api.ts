@@ -38,6 +38,8 @@ export type Sale = {
   typical_off: number;
   buckets: { from: number; to: number; items: number }[];
   sections: { name: Section; items: number; max_off: number }[];
+  /** False: the shop asked us to slow down part way, so this is from the first part of it. */
+  complete?: boolean;
 };
 
 export type BrandSale = {

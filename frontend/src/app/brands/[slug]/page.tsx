@@ -72,6 +72,7 @@ export default async function BrandSalePage({ params }: PageProps<"/brands/[slug
           <StatusPill status={s?.status ?? null} />
         </div>
         <p className="max-w-2xl text-zinc-700">{answer(b)}</p>
+        {s?.complete === false && <p className="text-sm text-zinc-500">These figures come from the first {fmt(s.items, 0)} items in {b.name}&apos;s shop: it asked us to slow down, so we&apos;ll read the rest next time.</p>}
         {s?.status === "sale" && b.since && <p className="text-sm text-zinc-600"><Since brand={b} />.</p>}
         <div className="flex flex-wrap items-center gap-3">
           <a href={b.url} target="_blank" rel="noopener noreferrer nofollow" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">Shop at {shopName(b.url)} ↗</a>

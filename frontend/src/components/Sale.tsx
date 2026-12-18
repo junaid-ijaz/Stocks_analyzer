@@ -45,6 +45,7 @@ export function BrandCard({ brand: b }: { brand: BrandSale }) {
             {fmt(s.on_sale_items, 0)} {s.on_sale_items === 1 ? "item" : "items"} reduced
             {onSale && <>, {Math.round(s.share * 100)}% of the shop. Typically {s.typical_off}% off.</>}
           </p>
+          {s.complete === false && <p className="mt-1 text-xs text-zinc-500">From the first {fmt(s.items, 0)} items in the shop: we&apos;ll read the rest next time.</p>}
         </div>
       ) : (
         <p className="mt-3 text-sm text-zinc-600">{s ? "Everything is at full price today." : "We're reading this brand's shop for the first time."}</p>

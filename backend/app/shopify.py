@@ -75,7 +75,11 @@ def parse(product: dict[str, Any], brand: Brand) -> dict[str, Any] | None:
     }
 
 
-SLOW_DOWN_TRIES = 4  # a shop that says "too many requests" four times running: try again next round
+SLOW_DOWN_TRIES = 3  # asked to slow down three times running: stop, and finish next round
+
+
+class SlowedDown(Exception):
+    """The shop keeps saying "too many requests". We respect that and come back next round."""
 
 
 async def _page(client: httpx.AsyncClient, brand: Brand, page: int) -> httpx.Response:
@@ -83,24 +87,31 @@ async def _page(client: httpx.AsyncClient, brand: Brand, page: int) -> httpx.Res
     for attempt in range(SLOW_DOWN_TRIES):
         res = await client.get(f"{brand.url}/products.json", params={"limit": PAGE_SIZE, "page": page})
         if res.status_code != 429:
-            break
+            res.raise_for_status()
+            return res
         try:
             wait = float(res.headers.get("Retry-After", ""))
         except ValueError:
             wait = 0
-        await asyncio.sleep(max(wait, settings.slow_down_seconds * 2**attempt))
-    res.raise_for_status()
-    return res
+        if attempt < SLOW_DOWN_TRIES - 1:
+            await asyncio.sleep(max(wait, settings.slow_down_seconds * 2**attempt))
+    raise SlowedDown(f"{brand.name} asked us to slow down at page {page}")
 
 
-async def products(client: httpx.AsyncClient, brand: Brand) -> list[dict[str, Any]]:
-    """Every product in the brand's shop, a page at a time with a pause between pages."""
+async def products(client: httpx.AsyncClient, brand: Brand) -> tuple[list[dict[str, Any]], bool]:
+    """Every product in the brand's shop, a page at a time with a pause between pages, and whether
+    the list is complete: if the shop asks us to stop part way, we keep the pages we have."""
     found: list[dict[str, Any]] = []
     for page in range(1, settings.max_pages + 1):
-        res = await _page(client, brand, page)
+        try:
+            res = await _page(client, brand, page)
+        except SlowedDown:
+            if not found:
+                raise
+            return found, False
         batch = res.json().get("products") or []
         found += filter(None, (parse(p, brand) for p in batch))
         if len(batch) < PAGE_SIZE:
             break
         await asyncio.sleep(settings.request_delay_seconds)
-    return found
+    return found, True
