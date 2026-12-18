@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import AlertButton from "@/components/AlertButton";
+import BrandAlert from "@/components/BrandAlert";
 import JsonLd, { breadcrumbLd, faqLd } from "@/components/JsonLd";
 import { CAPS, CheckedNote, DealGrid, Faq, SectionHead, Since, StatusPill, UpTo, sectionLabel, shopName } from "@/components/Sale";
 import type { BrandPage } from "@/lib/api";
@@ -102,6 +104,10 @@ async function Brand({ params }: { params: PageProps<"/brands/[slug]">["params"]
             <a href={b.url} target="_blank" rel="noopener noreferrer nofollow" className="group inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas transition-colors hover:bg-sale">
               {reduced ? "Shop the sale" : "Visit the shop"} at {shopName(b.url)} <span aria-hidden className="transition-transform group-hover:translate-x-0.5">↗</span>
             </a>
+            {/* Who's signed in is known only at request time: the rest of the page is built ahead. */}
+            <Suspense fallback={<AlertButton slug={b.slug} name={b.name} signedIn={false} current={null} />}>
+              <BrandAlert slug={b.slug} name={b.name} />
+            </Suspense>
             <CheckedNote checkedAt={b.checked_at} />
           </div>
         </div>

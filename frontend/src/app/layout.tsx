@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import AccountMenu from "@/components/AccountMenu";
 import Analytics from "@/components/Analytics";
 import MobileNav from "@/components/MobileNav";
 import NavLinks from "@/components/NavLinks";
@@ -53,8 +54,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="sticky top-0 z-20 border-b border-line bg-canvas/85 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
             <Link href="/" aria-label="Fairlight Value home"><Wordmark /></Link>
-            <NavLinks />
-            <MobileNav />
+            <div className="flex items-center gap-3 md:gap-8">
+              <NavLinks />
+              <Suspense fallback={<span className="h-9 w-9" />}><AccountMenu /></Suspense>
+              <MobileNav />
+            </div>
           </div>
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">{children}</main>
@@ -70,6 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <nav aria-label="Footer" className="flex flex-col gap-3 text-sm md:items-end">
               <Link href="/" className="hover:text-canvas">On sale now</Link>
               <Link href="/deals" className="hover:text-canvas">Best deals</Link>
+              <Link href="/privacy" className="hover:text-canvas">Privacy</Link>
             </nav>
           </div>
           <div className="border-t border-canvas/10">

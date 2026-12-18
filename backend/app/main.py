@@ -5,10 +5,11 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
-from . import collector, db
+from . import alerts, auth, collector, db, mailer
 from .shopify import clean_title
 from .brands import BRANDS, BY_SLUG, ELSEWHERE, Brand
 
@@ -21,9 +22,10 @@ STATUS_ORDER = {"sale": 0, "few": 1, "none": 2, None: 3}
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.conn()
-    task = asyncio.create_task(collector.keep_fresh())
+    tasks = [asyncio.create_task(collector.keep_fresh()), asyncio.create_task(mailer.keep_sending())]
     yield
-    task.cancel()
+    for t in tasks:
+        t.cancel()
 
 
 app = FastAPI(title="Fairlight Value API", lifespan=lifespan)
@@ -100,3 +102,85 @@ async def brand(slug: str, response: Response):
     view = brand_view(b, db.statuses().get(slug), db.current_sales().get(slug), deals=True)
     response.headers["Cache-Control"] = "public, max-age=300"
     return {**view, "history": db.sale_periods(slug)}
+
+
+# Signing in and alerts. Only the website's server calls these: it keeps the session token in an
+# HttpOnly cookie and passes it on as "Authorization: Bearer <token>".
+
+
+def _token(authorization: str | None) -> str | None:
+    return authorization.removeprefix("Bearer ").strip() if authorization and authorization.startswith("Bearer ") else None
+
+
+def signed_in(authorization: str | None = Header(None)) -> dict[str, Any]:
+    user = auth.user_for(_token(authorization))
+    if user is None:
+        raise HTTPException(401, "Please sign in")
+    return user
+
+
+class GoogleSignIn(BaseModel):
+    credential: str
+
+
+@app.post("/api/auth/google")
+async def google_sign_in(body: GoogleSignIn):
+    try:
+        claims = await asyncio.to_thread(auth.verify_google, body.credential)  # may fetch Google's keys
+    except auth.SignInError as exc:
+        raise HTTPException(401, f"Couldn't sign you in: {exc}") from exc
+    token, user = auth.sign_in(claims)
+    return {"token": token, "user": user, "max_age": auth.settings.session_days * 86400}
+
+
+@app.post("/api/auth/logout")
+async def logout(authorization: str | None = Header(None)):
+    if token := _token(authorization):
+        auth.sign_out(token)
+    return {"ok": True}
+
+
+@app.get("/api/me")
+async def me(user: dict[str, Any] = Depends(signed_in)):
+    return {"user": user, "alerts": alerts.user_alerts(user["id"])}
+
+
+class AlertIn(BaseModel):
+    min_off: int = 0
+
+
+@app.put("/api/alerts/{slug}")
+async def put_alert(slug: str, body: AlertIn, user: dict[str, Any] = Depends(signed_in)):
+    if slug not in BY_SLUG:
+        raise HTTPException(404, "We don't follow that brand")
+    if body.min_off not in alerts.MIN_OFF_CHOICES:
+        raise HTTPException(422, f"min_off must be one of {alerts.MIN_OFF_CHOICES}")
+    alerts.set_alert(user["id"], slug, body.min_off)
+    return {"alerts": alerts.user_alerts(user["id"])}
+
+
+@app.delete("/api/alerts/{slug}")
+async def delete_alert(slug: str, user: dict[str, Any] = Depends(signed_in)):
+    alerts.remove_alert(user["id"], slug)
+    return {"alerts": alerts.user_alerts(user["id"])}
+
+
+class StopIn(BaseModel):
+    token: str
+
+
+@app.post("/api/alerts/stop")
+async def stop_alert(body: StopIn):
+    """The "stop this alert" link in an email. Works without signing in: the token is the key."""
+    name = alerts.stop_by_token(body.token)
+    if name is None:
+        raise HTTPException(404, "That alert has already been stopped")
+    return {"brand": name}
+
+
+@app.delete("/api/me")
+async def delete_me(user: dict[str, Any] = Depends(signed_in)):
+    """Delete the account: the person, their sessions, their alerts and any emails to them we still hold."""
+    db.execute("DELETE FROM outbox WHERE to_addr = ?", (user["email"],))
+    db.execute("DELETE FROM users WHERE id = ?", (user["id"],))
+    return {"ok": True}

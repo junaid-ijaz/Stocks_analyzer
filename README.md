@@ -45,6 +45,32 @@ with `?analytics=test`.
 
 Tests: `cd backend && uv run pytest`.
 
+## Sign-in and sale alerts
+
+People sign in with Google and follow brands; we email them once when a brand they follow has a
+sale on (optionally only at 20-50% off or more), with its best deals and a one-click stop link.
+
+- **Sign-in** uses Google through Firebase (project `stocksinfo-3dee6`, set in
+  `frontend/src/lib/firebase.ts` and `firebase_project_id` in `backend/app/config.py`). Google's
+  window gives the page a token; the website's server passes it to the API, which checks Firebase's
+  signature, that it was issued for our project in the last 5 minutes by a Google sign-in, and that
+  the email is verified, then starts a session. The session token lives in an HttpOnly cookie, and
+  the database keeps only its SHA-256 hash.
+- **Alerts** are checked after every read of a shop (`app/alerts.py`). Emails wait in the `outbox`
+  table and go out every minute (`app/mailer.py`), so a failed send is retried.
+- People can stop an alert from any email, manage alerts at `/account`, and delete their account.
+
+To switch it on:
+
+1. In the Firebase console for `stocksinfo-3dee6`: Authentication → Sign-in method → Google is on;
+   Authentication → Settings → Authorized domains lists `localhost` and `fairlightvalue.com`
+   (and any other address the site is served from). Name the project's public-facing name
+   "Fairlight Value" and add the privacy policy link, `https://fairlightvalue.com/privacy`, so
+   Google's window shows them.
+2. For real emails, set `SALES_SMTP_*` and `SALES_MAIL_FROM` in `backend/.env` (any SMTP service,
+   such as Gmail with an app password, Amazon SES, Resend or Brevo). Without them, emails are
+   printed to the API's log.
+
 ## Deploy
 
 Production runs on the `shared-ue1` EC2 server (us-east-1): the API as the `fairlight-api` service on

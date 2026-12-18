@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from . import db, shopify
+from . import alerts, db, shopify
 from .brands import BRANDS, Brand
 from .config import settings
 from .sales import summarise
@@ -28,9 +28,13 @@ async def check(client: httpx.AsyncClient, brand: Brand) -> None:
         db.save_failure(brand.slug, f"{type(exc).__name__}: {exc}", when)
         return
     summary = {**summarise(brand, items), "complete": complete}
-    if complete:  # part of a shop can't say when a sale starts or ends
-        db.record_sale(brand.slug, summary["status"] == "sale", summary["max_off"], when)  # before saving: it looks at the last check
+    on_sale = summary["status"] == "sale"
+    # Part of a shop can show a sale has started (enough of what we read is reduced), but not that
+    # it has ended: the reductions might be in the part we didn't get to.
+    if complete or on_sale:
+        db.record_sale(brand.slug, on_sale, summary["max_off"], when)  # before saving: it looks at the last check
     db.save_summary(brand.slug, summary, when)
+    alerts.notify(brand.slug, summary)
     log.info("%s: %d products%s, %d on sale, up to %d%% off", brand.name, summary["items"], "" if complete else " (partial)", summary["on_sale_items"], summary["max_off"])
 
 

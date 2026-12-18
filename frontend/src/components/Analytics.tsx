@@ -21,6 +21,13 @@ function wanted(): boolean {
 
 let lastPath: string | null = null;
 
+/** The page's address without secrets: the "stop this alert" link carries a token that must stay private. */
+function here(): string {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("token");
+  return url.toString();
+}
+
 /** Google's own snippet: it reads what we push here once its script has loaded. */
 function gtag(...args: unknown[]): void;
 function gtag() {
@@ -32,7 +39,7 @@ function gtag() {
 function start() {
   gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
   gtag("js", new Date());
-  gtag("config", ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  gtag("config", ID, { allow_google_signals: false, allow_ad_personalization_signals: false, page_location: here() });
 }
 
 const never = () => () => {};
@@ -51,9 +58,9 @@ export default function Analytics() {
     const first = lastPath === null;
     lastPath = pathname;
     if (first) return start();
-    const here = window.location.href;
+    const page = here();
     // Wait a moment for the new page's title.
-    setTimeout(() => gtag("event", "page_view", { page_location: here, page_title: document.title }), 300);
+    setTimeout(() => gtag("event", "page_view", { page_location: page, page_title: document.title }), 300);
   }, [on, pathname]);
 
   return on ? <Script src={`https://www.googletagmanager.com/gtag/js?id=${ID}`} /> : null;

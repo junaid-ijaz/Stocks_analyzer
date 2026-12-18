@@ -30,6 +30,48 @@ CREATE TABLE IF NOT EXISTS sale_periods (
     first_check INTEGER NOT NULL DEFAULT 0  -- already on when we first read the shop
 );
 CREATE INDEX IF NOT EXISTS sale_periods_slug ON sale_periods (slug, started_at);
+
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY,
+    google_sub TEXT NOT NULL UNIQUE,  -- Google's id for the person: stays the same if their email changes
+    email TEXT NOT NULL,
+    name TEXT,
+    picture TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,      -- SHA-256 of the cookie's token: a copied database signs no one in
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS alerts (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    slug TEXT NOT NULL,
+    min_off INTEGER NOT NULL DEFAULT 0,  -- only when the sale reaches this much off; 0: any sale
+    token TEXT NOT NULL UNIQUE,          -- for the "stop this alert" link in each email
+    created_at TEXT NOT NULL,
+    UNIQUE (user_id, slug)
+);
+CREATE INDEX IF NOT EXISTS alerts_slug ON alerts (slug);
+CREATE TABLE IF NOT EXISTS alerts_sent (  -- one email per alert per sale
+    alert_id INTEGER NOT NULL REFERENCES alerts (id) ON DELETE CASCADE,
+    period_id INTEGER NOT NULL,
+    sent_at TEXT NOT NULL,
+    PRIMARY KEY (alert_id, period_id)
+);
+CREATE TABLE IF NOT EXISTS outbox (       -- emails waiting to go, and those gone
+    id INTEGER PRIMARY KEY,
+    to_addr TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    text TEXT NOT NULL,
+    html TEXT NOT NULL,
+    stop_url TEXT,                        -- the email's one-click "stop" link, for mail apps' unsubscribe button
+    created_at TEXT NOT NULL,
+    sent_at TEXT,
+    tries INTEGER NOT NULL DEFAULT 0,
+    error TEXT
+);
 """
 
 
@@ -43,6 +85,7 @@ def conn() -> sqlite3.Connection:
         settings.db_path.parent.mkdir(parents=True, exist_ok=True)
         _conn = sqlite3.connect(settings.db_path, check_same_thread=False)
         _conn.row_factory = sqlite3.Row
+        _conn.execute("PRAGMA foreign_keys = ON")
         _conn.executescript(SCHEMA)
     return _conn
 
@@ -89,6 +132,12 @@ def record_sale(slug: str, on_sale: bool, max_off: int, when: str) -> None:
         execute("UPDATE sale_periods SET max_off = MAX(max_off, ?) WHERE id = ?", (max_off, current[0]["id"]))
     elif current:
         execute("UPDATE sale_periods SET ended_at = ? WHERE id = ?", (when, current[0]["id"]))
+
+
+def open_period(slug: str) -> dict[str, Any] | None:
+    """The sale on now at this brand, if any."""
+    rows = execute("SELECT id, started_at, max_off FROM sale_periods WHERE slug = ? AND ended_at IS NULL", (slug,))
+    return dict(rows[0]) if rows else None
 
 
 def sale_periods(slug: str | None = None, limit: int = 20) -> list[dict[str, Any]]:

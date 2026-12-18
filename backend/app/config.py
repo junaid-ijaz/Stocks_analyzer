@@ -26,5 +26,19 @@ class Settings(BaseSettings):
 
     site_url: str = "http://localhost:3000"  # exactly as people type it, with no slash at the end
 
+    # Google sign-in runs through this Firebase project; the same one is in the website's lib/firebase.ts.
+    # It needs Google switched on under Authentication > Sign-in method, and the site's domain under
+    # Authentication > Settings > Authorized domains. Empty: sign-in is off.
+    firebase_project_id: str = "stocksinfo-3dee6"
+    session_days: int = 60
+
+    # Sale alert emails go out through any SMTP service (Gmail, Amazon SES, Resend, Brevo...).
+    # With no host set, they are written to the log instead of sent: right for working locally.
+    smtp_host: str = ""
+    smtp_port: int = 587  # 587: STARTTLS; 465: TLS from the start
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = "Fairlight Value <alerts@fairlightvalue.com>"
+
 
 settings = Settings()
