@@ -8,7 +8,7 @@ export const alt = "Zakat calculator for Pakistan, with PSX shares at today's pr
 export default async function Image() {
   return new ImageResponse(
     (
-      <OgFrame>
+      <OgFrame note="Free, private calculators">
         <div style={{ display: "flex", fontSize: 80, fontWeight: 600, letterSpacing: -2, lineHeight: 1.05 }}>Zakat calculator</div>
         <div style={{ display: "flex", fontSize: 36, color: OG_COLORS.muted, marginTop: 20, lineHeight: 1.35 }}>
           Cash, gold, silver and your PSX shares at today&apos;s prices. Silver or gold nisab. Private: nothing leaves your device.

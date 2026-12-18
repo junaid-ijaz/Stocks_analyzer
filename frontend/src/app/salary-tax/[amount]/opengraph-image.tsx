@@ -25,7 +25,7 @@ export default async function Image({ params }: { params: Promise<{ amount: stri
   ];
   return new ImageResponse(
     (
-      <OgFrame>
+      <OgFrame note="Free, private calculators">
         <div style={{ display: "flex", fontSize: 34, color: OG_COLORS.muted }}>{`Salary tax ${CURRENT.label}, Pakistan`}</div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 20, marginTop: 8 }}>
           <div style={{ display: "flex", fontSize: 84, fontWeight: 600, letterSpacing: -2 }}>{`${rs(monthly)} a month`}</div>

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { MARKET_DATA } from "@/lib/features";
 import { fmt } from "@/lib/format";
 import { CURRENT, PREVIOUS, marginalRate, parts, pay, type Payslip } from "@/lib/salaryTax";
 
@@ -164,7 +163,7 @@ export function BudgetCompare({ yearly }: { yearly: number }) {
           <div className="text-2xl font-semibold tabular-nums text-emerald-800">{rs(saved)} more a month</div>
           <p className="mt-1">
             stays with you this year: {rs(saved * 12)} over the year.{" "}
-            {MARKET_DATA && <Link href="/dividends" className="font-medium text-emerald-700 underline-offset-2 hover:underline">See what it could earn in dividend shares →</Link>}
+            <Link href="/" className="font-medium text-emerald-700 underline-offset-2 hover:underline">See which brands are on sale →</Link>
           </p>
         </div>
       ) : (

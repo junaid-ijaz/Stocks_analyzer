@@ -9,7 +9,7 @@ export const alt = `Salary tax calculator for Pakistan, ${CURRENT.label}`;
 export default async function Image() {
   return new ImageResponse(
     (
-      <OgFrame>
+      <OgFrame note="Free, private calculators">
         <div style={{ display: "flex", fontSize: 80, fontWeight: 600, letterSpacing: -2, lineHeight: 1.05 }}>Salary tax calculator</div>
         <div style={{ display: "flex", fontSize: 36, color: OG_COLORS.muted, marginTop: 20, lineHeight: 1.35 }}>
           {`Take-home pay and tax a month under the ${CURRENT.law} slabs. What a raise, bonus or job offer is worth after tax.`}

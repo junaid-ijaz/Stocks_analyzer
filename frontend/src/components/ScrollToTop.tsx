@@ -20,7 +20,7 @@ export default function ScrollToTop() {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[href]") : null;
       goingBack.current = false;
-      if (link && !link.target && !link.hash && link.origin === location.origin && link.pathname === location.pathname && link.pathname.startsWith("/stock/")) toTop();
+      if (link && !link.target && !link.hash && link.origin === location.origin && link.pathname === location.pathname && link.pathname.startsWith("/brands/")) toTop();
     };
     window.addEventListener("popstate", onBack);
     document.addEventListener("click", onClick, true);

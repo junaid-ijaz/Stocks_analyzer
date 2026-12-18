@@ -19,8 +19,8 @@ export function ogFonts() {
   return fonts;
 }
 
-/** The frame every share image shares: logo and name on top, the disclaimer and address below. */
-export function OgFrame({ children }: { children: ReactNode }) {
+/** The frame every share image shares: logo and name on top, a note and the address below. */
+export function OgFrame({ children, note = "Sales in Pakistan, right now" }: { children: ReactNode; note?: string }) {
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: OG_COLORS.page, padding: "52px 64px 44px", fontFamily: "Geist", color: OG_COLORS.ink }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -36,7 +36,7 @@ export function OgFrame({ children }: { children: ReactNode }) {
       </div>
       <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>{children}</div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, color: OG_COLORS.muted }}>
-        <span>Estimates, not investment advice</span>
+        <span>{note}</span>
         <span>fairlightvalue.com</span>
       </div>
     </div>

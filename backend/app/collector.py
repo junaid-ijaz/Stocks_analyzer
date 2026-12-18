@@ -1,0 +1,52 @@
+"""Reads every brand's shop every few hours, one brand at a time, and saves what it finds."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from datetime import datetime, timedelta, timezone
+
+import httpx
+
+from . import db, shopify
+from .brands import BRANDS, Brand
+from .config import settings
+from .sales import summarise
+
+log = logging.getLogger(__name__)
+LOOK_EVERY = timedelta(minutes=10)  # how often to see whether a brand is due
+
+
+async def check(client: httpx.AsyncClient, brand: Brand) -> None:
+    when = db.now_iso()
+    try:
+        items = await shopify.products(client, brand)
+        if not items:
+            raise ValueError("the shop listed no products")
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("%s: %s", brand.name, exc)
+        db.save_failure(brand.slug, f"{type(exc).__name__}: {exc}", when)
+        return
+    summary = summarise(brand, items)
+    db.record_sale(brand.slug, summary["status"] == "sale", summary["max_off"], when)  # before saving: it looks at the last check
+    db.save_summary(brand.slug, summary, when)
+    log.info("%s: %d products, %d on sale, up to %d%% off", brand.name, summary["items"], summary["on_sale_items"], summary["max_off"])
+
+
+def due(tried_at: str | None, now: datetime) -> bool:
+    return tried_at is None or now - datetime.fromisoformat(tried_at) >= timedelta(hours=settings.check_every_hours)
+
+
+async def keep_fresh() -> None:
+    headers = {"User-Agent": settings.user_agent, "Accept": "application/json"}
+    async with httpx.AsyncClient(timeout=30, headers=headers, follow_redirects=True) as client:
+        while True:
+            try:
+                tried = {slug: s["tried_at"] for slug, s in db.statuses().items()}
+                for brand in BRANDS:
+                    if due(tried.get(brand.slug), datetime.now(timezone.utc)):
+                        await check(client, brand)
+                        await asyncio.sleep(settings.request_delay_seconds)
+            except Exception:
+                log.exception("sale check failed")
+            await asyncio.sleep(LOOK_EVERY.total_seconds())

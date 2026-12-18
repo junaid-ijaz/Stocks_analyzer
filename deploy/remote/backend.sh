@@ -21,7 +21,7 @@ rsync -a --delete --exclude=.env --exclude=data/ --exclude=.venv/ "$STAGE/backen
 cp "$STAGE/VERSION" "$APP/backend/VERSION"
 chown -R ubuntu:ubuntu "$APP/backend"
 if [ ! -f "$APP/backend/.env" ]; then
-  printf 'ANTHROPIC_API_KEY=\nPSX_SMTP_USER=\nPSX_SMTP_PASSWORD=\nPSX_SITE_URL=https://fairlightvalue.com\n' > "$APP/backend/.env"
+  printf 'SALES_SITE_URL=https://fairlightvalue.com\n' > "$APP/backend/.env"
   chown ubuntu:ubuntu "$APP/backend/.env"; chmod 600 "$APP/backend/.env"
 fi
 

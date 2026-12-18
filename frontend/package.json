@@ -6,13 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "test": "node --experimental-strip-types --test src/lib/*.test.mjs"
+    "lint": "eslint"
   },
   "dependencies": {
-    "@firebase/app": "^0.16.7",
-    "@firebase/auth": "^1.13.11",
-    "lightweight-charts": "^5.3.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

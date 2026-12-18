@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { MARKET_DATA } from "@/lib/features";
 import { TOOLS } from "@/lib/tools";
 import { NewMark } from "./ToolsMenu";
 
@@ -17,17 +16,14 @@ export default function MobileNav() {
         <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
       </button>
       <nav id="nav-menu" ref={menu} popover="auto" className="fixed inset-auto right-3 top-15 m-0 w-64 rounded-xl border border-zinc-200 bg-white p-0 py-1 text-sm text-zinc-900 shadow-xl">
-        <div className="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Tools</div>
+        <Link href="/" onClick={close} className={link}>Sales right now</Link>
+        <Link href="/deals" onClick={close} className={link}>Best deals</Link>
+        <div className="my-1 border-t border-zinc-100" />
+        <div className="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Free tools</div>
         {TOOLS.map((t) => (
           <Link key={t.href} href={t.href} onClick={close} className={link}>{t.name}{t.isNew && <NewMark />}</Link>
         ))}
         <Link href="/tools" onClick={close} className={`${link} text-emerald-700`}>All tools →</Link>
-        {MARKET_DATA && (
-          <>
-            <div className="my-1 border-t border-zinc-100" />
-            <Link href="/watchlist" onClick={close} className={link}>Watchlist and alerts</Link>
-          </>
-        )}
       </nav>
     </div>
   );
