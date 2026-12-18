@@ -25,7 +25,9 @@ Discounts above 90% are left out as mistyped original prices.
 
 The city filter uses `backend/app/stores.json`: the cities where each brand has its own shops, read from the
 store-list page on the brand's own site (stockist lists don't count). Brands whose list loads only in a browser
-are saved with no cities and shown as "not known". Shops open and close slowly; refresh it every month or two:
+are saved with no cities and shown as "not known". A brand is shown as having shops when its site has a store
+page, and as "online only" only when it says so itself (the `KNOWN` list in the script, with where it's said):
+no store page is not proof. Shops open and close slowly; refresh it every month or two:
 
 ```sh
 cd backend && uv run python scripts/store_cities.py

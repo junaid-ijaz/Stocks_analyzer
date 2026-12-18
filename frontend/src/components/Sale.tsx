@@ -58,7 +58,8 @@ export function BrandCard({ brand: b, index = 0 }: { brand: BrandSale; index?: n
         </h3>
         <StatusPill status={s.status} />
       </div>
-      {where(b) && <p className="relative mt-1.5 text-xs text-faint">{where(b)}</p>}
+      {/* Kept when empty, so cards side by side line up. */}
+      <p className="relative mt-1.5 min-h-4 text-xs text-faint">{where(b)}</p>
 
       <div className="mt-7"><UpTo off={s.max_off} /></div>
 
