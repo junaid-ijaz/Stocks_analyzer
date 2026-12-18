@@ -33,6 +33,14 @@ no store page is not proof. Shops open and close slowly; refresh it every month 
 cd backend && uv run python scripts/store_cities.py
 ```
 
+### Brand suggestions
+
+When someone can't find a brand they can suggest it (name and website). Suggestions are kept in
+`backend/data/brand_suggestions.csv` on the server, one row per shop, with how many times it was asked for and
+when. Open it in a spreadsheet and delete rows once dealt with, or use
+`uv run python scripts/suggestions.py` (list) and `... done <row or website>` (remove). Keep `backend/data/`
+when you redeploy: it also holds the database.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/) and Node 20+.

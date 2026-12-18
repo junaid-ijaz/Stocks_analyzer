@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="SALES_", extra="ignore")
 
     db_path: Path = Path(__file__).resolve().parent.parent / "data" / "sales.sqlite3"
+    # Brands people asked us to add: a plain spreadsheet file, to open and tidy by hand.
+    suggestions_path: Path = Path(__file__).resolve().parent.parent / "data" / "brand_suggestions.csv"
 
     # Be polite to the brands' shops: one request at a time to each shop, with a pause between them.
     request_delay_seconds: float = 8.0

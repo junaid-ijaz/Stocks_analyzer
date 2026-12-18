@@ -1,5 +1,6 @@
-"""The brands people have asked us to add, most asked first. Check each by hand; to add one, see
-app/brands.py. Then take it off the list:
+"""The brands people have asked us to add, most asked first, from data/brand_suggestions.csv (you can also
+open that file in a spreadsheet and delete rows by hand). Check each; to add one, see app/brands.py.
+Then take it off the list:
 
     uv run python scripts/suggestions.py              # list them
     uv run python scripts/suggestions.py done 12      # by number, or by site: done ivarclothing.com
@@ -16,5 +17,5 @@ if len(sys.argv) == 3 and sys.argv[1] == "done":
 else:
     rows = suggestions.pending()
     for r in rows:
-        print(f"{r['id']:>4}  {r['name']:<28} {r['url']:<45} asked {r['count']}x, last {r['last_at'][:10]}")
+        print(f"{r['id']:>4}  {r['name']:<28} {r['website']:<45} asked {r['times_asked']}x, last {(r.get('last_asked') or '')[:10]}")
     print(f"{len(rows)} suggestion{'s' if len(rows) != 1 else ''}")
