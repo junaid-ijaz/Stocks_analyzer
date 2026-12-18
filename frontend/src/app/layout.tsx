@@ -80,6 +80,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/" className="hover:text-canvas">On sale now</Link>
                 <Link href="/deals" className="hover:text-canvas">Best deals</Link>
                 <Link href="/brands" className="hover:text-canvas">All brands A–Z</Link>
+                <Link href="/guides" className="hover:text-canvas">Sale guides</Link>
                 <SuggestBrand variant="link" />
                 <Link href="/about" className="hover:text-canvas">About</Link>
                 <Link href="/privacy" className="hover:text-canvas">Privacy</Link>

@@ -66,6 +66,8 @@ export async function generateMetadata({ params }: PageProps<"/brands/[slug]">):
       title: `${o.name} sale: is it on right now?`,
       description: `Looking for the ${o.name} sale? ${o.name}'s shop doesn't share its prices with us, so check ${shopName(o.url)}, and see the Pakistani brands with a sale on right now.`,
       alternates: { canonical: `/brands/${o.slug}` },
+      // Little of our own to say yet, so search engines skip it; its links still count.
+      robots: { index: false, follow: true },
     };
   }
   if (b === null) return {};

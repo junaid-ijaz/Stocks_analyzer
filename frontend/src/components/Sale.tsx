@@ -181,21 +181,25 @@ export function ShopTile({ name, url, slug }: { name: string; url: string; slug:
 /** One reduced piece: picture, discount, prices, and a link to it in the brand's own shop. */
 export function DealCard({ deal: d, brandName }: { deal: Deal; brandName?: string }) {
   const name = brandName ?? d.brand_name;
+  const off = Math.round(d.off * 100);
   return (
-    <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" className="group block">
-      <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-sand">
+    <a href={d.url} target="_blank" rel="noopener noreferrer nofollow"
+      className="group flex h-full gap-4 rounded-2xl border border-line bg-surface p-3 pr-4 transition-colors hover:border-ink/40">
+      {/* Our numbers lead; the brand's picture is a small thumbnail, loaded from its shop, never copied or stored. */}
+      <div className="relative h-24 w-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-sand">
         {d.image && (
-          // The brand's own picture, small, straight from its shop: we don't copy or store it.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={d.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+          <img src={d.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
         )}
-        <span className="absolute left-0 top-3 bg-sale px-2.5 py-1 text-xs font-semibold tabular-nums tracking-wide text-white">−{Math.round(d.off * 100)}%</span>
       </div>
-      <div className="mt-3 space-y-1">
-        {name && <div className={`${CAPS} text-faint`}>{name}</div>}
-        <div className="line-clamp-2 text-sm leading-snug text-ink-soft group-hover:text-ink">{d.title}</div>
-        <div className="flex items-baseline gap-2 pt-0.5 tabular-nums">
-          <span className="font-medium text-sale">{price(d.price)}</span>
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 py-0.5">
+        <div className="min-w-0">
+          {name && <div className={`${CAPS} truncate text-faint`}>{name}</div>}
+          <div className="mt-1 line-clamp-2 text-sm leading-snug text-ink-soft group-hover:text-ink">{d.title}</div>
+        </div>
+        <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+          <span className="font-display text-xl leading-none text-sale">−{off}%</span>
+          <span className="text-sm font-medium text-ink">{price(d.price)}</span>
           {d.was && <s className="text-xs text-faint">{price(d.was)}</s>}
         </div>
       </div>
@@ -205,7 +209,7 @@ export function DealCard({ deal: d, brandName }: { deal: Deal; brandName?: strin
 
 export function DealGrid({ deals, brandName }: { deals: Deal[]; brandName?: string }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {deals.map((d) => (
         <li key={`${d.brand}-${d.id}`} className="min-w-0">
           <DealCard deal={d} brandName={brandName} />

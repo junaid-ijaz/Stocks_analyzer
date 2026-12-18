@@ -7,6 +7,7 @@ export const NAV = [
   { href: "/", label: "On sale now" },
   { href: "/deals", label: "Best deals" },
   { href: "/brands", label: "Brands" },
+  { href: "/guides", label: "Guides" },
 ];
 
 const current = (path: string, href: string) => (href === "/" ? path === "/" || path.startsWith("/sale/") : href === "/brands" ? path.startsWith("/brands") : path.startsWith(href));
