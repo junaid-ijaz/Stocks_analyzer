@@ -38,6 +38,7 @@ UNREADABLE = {"outfitters"}
 # What we know from elsewhere, with where it's said: True, it has shops of its own; False, it sells only online.
 KNOWN: dict[str, tuple[bool, str]] = {
     "roheenaz": (False, "https://roheenaz.com/pages/faqs: \"Currently, ROHEENAZ is an online-only brand\""),
+    "wearable-outfit": (False, "https://wearableoutfit.com/pages/our-story: \"an online clothing store\", its only address a warehouse"),
     "bin-saeed": (True, "https://binsaeedfabric.com: \"Binsaeed has five official outlets\""),
     "asifa-nabeel": (True, "https://asifaandnabeel.com: \"visiting our physical stores or shopping online\""),
     "outfitters": (True, "https://outfitters.com.pk/pages/simplified-store-locator (loads in a browser)"),

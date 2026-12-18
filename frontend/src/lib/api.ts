@@ -58,6 +58,8 @@ export type BrandSale = {
   shops?: boolean | null;
   /** Cities where it has its own shops, from its site's store list; null when we couldn't read the list. */
   cities?: string[] | null;
+  /** The page on its own site that lists its shops, with every address. */
+  store_page?: string | null;
   checked_at: string | null;
   failing: boolean;
   sale: Sale | null; // null: not read yet

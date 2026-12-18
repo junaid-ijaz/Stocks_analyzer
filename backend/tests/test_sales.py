@@ -191,10 +191,10 @@ def test_brands_say_where_their_shops_are(monkeypatch):
     from app import stores
 
     saved = {"checked": "2026-12-18", "brands": {
-        "gul-ahmed": {"shops": True, "cities": ["Karachi", "Lahore", "Quetta"]},
+        "gul-ahmed": {"shops": True, "cities": ["Karachi", "Lahore", "Quetta"], "source": "https://www.gulahmedshop.com/pages/store-locator"},
         "limelight": {"shops": True, "cities": ["Karachi", "Lahore"]},
         "outfitters": {"shops": True, "cities": []},
-        "roheenaz": {"shops": False, "cities": []},
+        "roheenaz": {"shops": False, "cities": [], "source": "https://roheenaz.com/pages/faqs: \"online-only\""},
     }}
     monkeypatch.setattr(stores, "_saved", lambda: saved)
     body = TestClient(app).get("/api/sales").json()
@@ -203,5 +203,8 @@ def test_brands_say_where_their_shops_are(monkeypatch):
     assert by_slug["outfitters"]["cities"] is None and by_slug["engine"]["cities"] is None
     # Shops of its own, online only, or not known: no store list is not the same as online only.
     assert [by_slug[s]["shops"] for s in ("outfitters", "roheenaz", "engine")] == [True, False, None]
+    # The store list is linked only when it's a page, not a note about where we read something.
+    assert by_slug["gul-ahmed"]["store_page"] == "https://www.gulahmedshop.com/pages/store-locator"
+    assert by_slug["roheenaz"]["store_page"] is None
     assert body["cities"] == ["Karachi", "Lahore"]
     assert body["stores_checked"] == "2026-12-18"

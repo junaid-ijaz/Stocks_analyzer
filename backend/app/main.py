@@ -43,7 +43,8 @@ def brand_view(brand: Brand, saved: dict[str, Any] | None, since: dict[str, Any]
         "sections": list(brand.sections),
         "kind": brand.kind,
         "shops": stores.has_shops(brand.slug),  # True: shops and online; False: online only; None: not known
-        "cities": stores.cities(brand.slug),  # where it has its own shops; None: we couldn't tell
+        "cities": stores.cities(brand.slug),
+        "store_page": stores.store_page(brand.slug),  # where it has its own shops; None: we couldn't tell
         "checked_at": (saved or {}).get("checked_at"),
         "failing": bool((saved or {}).get("error")),
         "sale": summary or None,  # None: not read yet

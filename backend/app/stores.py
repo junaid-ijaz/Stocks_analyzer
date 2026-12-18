@@ -33,5 +33,11 @@ def has_shops(slug: str) -> bool | None:
     return (_saved()["brands"].get(slug) or {}).get("shops")
 
 
+def store_page(slug: str) -> str | None:
+    """The page on the brand's own site that lists its shops, when that's where we read them."""
+    source = (_saved()["brands"].get(slug) or {}).get("source") or ""
+    return source if source.startswith("https://") and " " not in source else None
+
+
 def checked() -> str | None:
     return _saved()["checked"]

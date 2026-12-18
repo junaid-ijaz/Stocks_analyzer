@@ -938,9 +938,9 @@
    "source": null
   },
   "wearable-outfit": {
-   "shops": null,
+   "shops": false,
    "cities": [],
-   "source": null
+   "source": "https://wearableoutfit.com/pages/our-story: \"an online clothing store\", its only address a warehouse"
   },
   "ismails-clothing": {
    "shops": true,

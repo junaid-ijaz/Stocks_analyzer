@@ -58,8 +58,7 @@ export function BrandCard({ brand: b, index = 0 }: { brand: BrandSale; index?: n
         </h3>
         <StatusPill status={s.status} />
       </div>
-      {/* Kept when empty, so cards side by side line up. */}
-      <p className="relative mt-1.5 min-h-4 text-xs text-faint">{where(b)}</p>
+      <WhereChips brand={b} className="relative mt-3" />
 
       <div className="mt-7"><UpTo off={s.max_off} /></div>
 
@@ -90,12 +89,46 @@ export function BrandCard({ brand: b, index = 0 }: { brand: BrandSale; index?: n
   );
 }
 
-/** Where you can buy from a brand: "Shops in 12 cities + online", "Online only", or null when we don't know. */
-export function where(b: Pick<BrandSale, "shops" | "cities">): string | null {
-  if (b.shops === false) return "Online only";
-  if (!b.shops) return null;
+const GLOBE = (
+  <svg aria-hidden viewBox="0 0 16 16" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.4">
+    <circle cx="8" cy="8" r="6.25" /><path d="M1.75 8h12.5M8 1.75c1.8 1.9 2.6 4 2.6 6.25S9.8 12.35 8 14.25C6.2 12.35 5.4 10.25 5.4 8S6.2 3.65 8 1.75Z" />
+  </svg>
+);
+const PIN = (
+  <svg aria-hidden viewBox="0 0 16 16" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.4">
+    <path d="M8 14.5s4.75-4.3 4.75-8.1a4.75 4.75 0 1 0-9.5 0C3.25 10.2 8 14.5 8 14.5Z" /><circle cx="8" cy="6.4" r="1.6" />
+  </svg>
+);
+
+function WhereChip({ icon, tone = "plain", title, children }: { icon: React.ReactNode; tone?: "plain" | "gold"; title?: string; children: React.ReactNode }) {
+  const look = tone === "gold" ? "border-gold/40 bg-gold/10 text-ink" : "border-line bg-canvas text-ink-soft";
+  return (
+    <li title={title} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[0.72rem] font-medium leading-none ${look}`}>
+      {icon}{children}
+    </li>
+  );
+}
+
+/** Where you can buy from a brand, as chips: online (every brand here has an online shop), and its own shops
+ *  when it has them, or "Online only" when it says it has none. Shops we can't confirm get no chip. */
+export function WhereChips({ brand: b, className = "" }: { brand: Pick<BrandSale, "shops" | "cities">; className?: string }) {
   const n = b.cities?.length ?? 0;
-  return n ? `Shops in ${n === 1 ? b.cities![0] : `${n} cities`} + online` : "Shops + online";
+  return (
+    <ul aria-label="Where to buy" className={`flex flex-wrap gap-1.5 ${className}`}>
+      {b.shops === false ? (
+        <WhereChip icon={GLOBE} tone="gold">Online only</WhereChip>
+      ) : (
+        <>
+          {b.shops && (
+            <WhereChip icon={PIN} tone="gold" title={n > 1 ? b.cities!.join(", ") : undefined}>
+              {n === 1 ? `Shop in ${b.cities![0]}` : n ? `Shops in ${n} cities` : "Has shops"}
+            </WhereChip>
+          )}
+          <WhereChip icon={GLOBE}>Online</WhereChip>
+        </>
+      )}
+    </ul>
+  );
 }
 
 /** Who a brand dresses, as one quiet line: "Women · Men · Kids". */
@@ -129,7 +162,7 @@ export function BrandTile({ brand: b }: { brand: BrandSale }) {
       <p className="text-sm leading-snug text-muted">
         {s?.status === "few" ? <>{fmt(s.on_sale_items, 0)} reduced · <span className="whitespace-nowrap text-gold">up to {s.max_off}%</span></> : s ? "All at full price" : "Not read yet"}
       </p>
-      {where(b) && <p className="text-xs text-faint">{where(b)}</p>}
+      <WhereChips brand={b} className="pt-1" />
     </Tile>
   );
 }

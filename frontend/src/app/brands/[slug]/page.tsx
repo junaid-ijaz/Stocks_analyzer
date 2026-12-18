@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import AlertButton from "@/components/AlertButton";
 import BrandAlert from "@/components/BrandAlert";
 import JsonLd, { breadcrumbLd, faqLd } from "@/components/JsonLd";
-import { CAPS, CheckedNote, DealGrid, Faq, SectionHead, Since, StatusPill, UpTo, sectionLabel, shopName } from "@/components/Sale";
+import { CAPS, CheckedNote, DealGrid, Faq, SectionHead, Since, StatusPill, UpTo, sectionLabel, shopName, WhereChips } from "@/components/Sale";
 import type { BrandPage, BrandSale, OtherShop } from "@/lib/api";
 import { day, fmt } from "@/lib/format";
 import { SITE_URL, brandPage, salesNow } from "@/lib/seo";
@@ -145,7 +145,10 @@ async function Brand({ params }: { params: PageProps<"/brands/[slug]">["params"]
           <h1 className="mt-6 font-display text-5xl font-light leading-none tracking-tight sm:text-7xl">
             {b.name} <em className="font-normal text-sale">sale</em>
           </h1>
-          <div className="mt-5"><StatusPill status={s?.status ?? null} /></div>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+            <StatusPill status={s?.status ?? null} />
+            <WhereChips brand={b} />
+          </div>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">{answer(b)}</p>
           {s?.complete === false && <p className="mt-3 max-w-xl text-sm text-faint">From the first {fmt(s.items, 0)} pieces in {b.name}&apos;s shop: it asked us to slow down, so we&apos;ll read the rest next time.</p>}
           {b.shops != null && (
@@ -214,6 +217,8 @@ async function Brand({ params }: { params: PageProps<"/brands/[slug]">["params"]
         </section>
       )}
 
+      <Shops brand={b} />
+
       <section aria-labelledby="history" className="grid gap-8 md:grid-cols-[1fr_2fr]">
         <div>
           <div className={`${CAPS} mb-2 text-gold`}>Sale diary</div>
@@ -238,6 +243,60 @@ async function Brand({ params }: { params: PageProps<"/brands/[slug]">["params"]
 
       <Faq faq={faq} />
     </div>
+  );
+}
+
+/** A Google Maps search for a brand's shops: real addresses, directions and opening hours, always current. */
+const mapSearch = (name: string, city?: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} clothing store${city ? ` ${city}` : " near me"}`)}`;
+
+/** Where to find the brand's own shops: a map search for each city, and its own list with every address. */
+function Shops({ brand: b }: { brand: BrandPage }) {
+  if (!b.shops) return null;
+  const cities = b.cities ?? [];
+  const external = { target: "_blank", rel: "noopener noreferrer nofollow" } as const;
+  return (
+    <section aria-labelledby="shops" className="grid gap-8 md:grid-cols-[1fr_2fr]">
+      <div>
+        <div className={`${CAPS} mb-2 text-gold`}>Shop in person</div>
+        <h2 id="shops" className="font-display text-3xl font-normal tracking-tight">Find a {b.name} shop</h2>
+        <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
+          {cities.length
+            ? <>{b.name} has shops in {cities.length === 1 ? cities[0] : `${cities.length} cities`}. Pick yours to see each shop on a map, with directions and opening hours.</>
+            : <>{b.name} has shops of its own. Find the nearest on a map, with directions and opening hours.</>}
+          {" "}Sale prices in shops can differ from online ones.
+        </p>
+        {b.store_page && (
+          <a href={b.store_page} {...external} className="group mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink underline decoration-gold underline-offset-4">
+            Every address on {shopName(b.url)} <span aria-hidden className="transition-transform group-hover:translate-x-0.5">↗</span>
+          </a>
+        )}
+      </div>
+      {cities.length ? (
+        <ul className="grid grid-cols-2 gap-2.5 self-start sm:grid-cols-3 lg:grid-cols-4">
+          {cities.map((city) => (
+            <li key={city}>
+              <a href={mapSearch(b.name, city)} {...external} aria-label={`${b.name} shops in ${city}, on Google Maps`}
+                className="group flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm transition-colors hover:border-ink hover:bg-ink hover:text-canvas">
+                <span className="flex min-w-0 items-center gap-2">
+                  <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 text-gold" fill="none" stroke="currentColor" strokeWidth="1.4">
+                    <path d="M8 14.5s4.75-4.3 4.75-8.1a4.75 4.75 0 1 0-9.5 0C3.25 10.2 8 14.5 8 14.5Z" /><circle cx="8" cy="6.4" r="1.6" />
+                  </svg>
+                  <span className="truncate">{city}</span>
+                </span>
+                <span aria-hidden className="text-faint transition-colors group-hover:text-canvas">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="self-start">
+          <a href={mapSearch(b.name)} {...external} className="group inline-flex items-center gap-2 rounded-full border border-ink px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-ink hover:text-canvas">
+            Find the nearest shop on Google Maps <span aria-hidden className="transition-transform group-hover:translate-x-0.5">↗</span>
+          </a>
+        </div>
+      )}
+    </section>
   );
 }
 
