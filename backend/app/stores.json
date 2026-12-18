@@ -1,0 +1,1030 @@
+{
+ "checked": "2026-12-18",
+ "brands": {
+  "gul-ahmed": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Sukkur",
+    "Abbottabad",
+    "Gujrat",
+    "Mardan",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Larkana",
+    "Mirpur",
+    "Okara",
+    "Sheikhupura"
+   ],
+   "source": "https://www.gulahmedshop.com/pages/store-locator"
+  },
+  "junaid-jamshed": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Sukkur",
+    "Abbottabad",
+    "Gujrat",
+    "Mardan",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Larkana",
+    "Mirpur",
+    "Jhelum",
+    "Sheikhupura",
+    "Wah Cantt"
+   ],
+   "source": "https://www.junaidjamshed.com/pages/store-locations"
+  },
+  "alkaram": {
+   "cities": [],
+   "source": "https://www.alkaramstudio.com/pages/store-locator"
+  },
+  "limelight": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Sukkur",
+    "Abbottabad",
+    "Gujrat",
+    "Mardan",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Mirpur",
+    "Jhelum",
+    "Okara",
+    "Sheikhupura",
+    "Wah Cantt"
+   ],
+   "source": "https://www.limelight.pk/pages/store-locator"
+  },
+  "outfitters": {
+   "cities": [],
+   "source": null
+  },
+  "nishat-linen": {
+   "cities": [],
+   "source": "https://nishatlinen.com/pages/store-locator"
+  },
+  "zellbury": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Faisalabad",
+    "Multan",
+    "Peshawar"
+   ],
+   "source": "https://zellbury.com/pages/store-locator"
+  },
+  "bonanza-satrangi": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Abbottabad",
+    "Gujrat",
+    "Mardan",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Jhelum",
+    "Okara",
+    "Wah Cantt"
+   ],
+   "source": "https://bonanzasatrangi.com/pages/store-locator"
+  },
+  "breakout": {
+   "cities": [],
+   "source": null
+  },
+  "ethnic": {
+   "cities": [],
+   "source": "https://pk.ethnc.com/pages/shopspot-store-locator"
+  },
+  "generation": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Gujranwala",
+    "Sialkot"
+   ],
+   "source": "https://generation.com.pk/pages/stores"
+  },
+  "beechtree": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Gujranwala",
+    "Sialkot",
+    "Bahawalpur",
+    "Gujrat",
+    "Sahiwal",
+    "Mirpur"
+   ],
+   "source": "https://beechtree.pk/pages/shopify-store-locator"
+  },
+  "edenrobe": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Sukkur",
+    "Abbottabad",
+    "Gujrat",
+    "Mardan",
+    "Sahiwal",
+    "Larkana",
+    "Mirpur",
+    "Jhelum",
+    "Okara",
+    "Wah Cantt",
+    "Dera Ghazi Khan"
+   ],
+   "source": "https://edenrobe.com/pages/store-locator"
+  },
+  "saya": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Sukkur",
+    "Abbottabad",
+    "Gujrat",
+    "Mardan",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Mirpur",
+    "Jhelum",
+    "Sheikhupura",
+    "Wah Cantt",
+    "Dera Ghazi Khan"
+   ],
+   "source": "https://saya.pk/pages/shopify-store-locator"
+  },
+  "cross-stitch": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Sargodha",
+    "Bahawalpur",
+    "Gujrat"
+   ],
+   "source": "https://crossstitch.pk/pages/store-locations"
+  },
+  "chinyere": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Abbottabad",
+    "Gujrat",
+    "Mardan",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Mirpur",
+    "Jhelum",
+    "Okara",
+    "Sheikhupura",
+    "Wah Cantt"
+   ],
+   "source": "https://www.chinyere.pk/pages/store-locator"
+  },
+  "zeen": {
+   "cities": [],
+   "source": "https://zeenwoman.com/pages/store-locator"
+  },
+  "engine": {
+   "cities": [],
+   "source": "https://engine.com.pk/pages/store-locator"
+  },
+  "cougar": {
+   "cities": [],
+   "source": null
+  },
+  "almirah": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Gujrat",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Mirpur"
+   ],
+   "source": "https://almirah.com.pk/pages/store-locator"
+  },
+  "mtj": {
+   "cities": [],
+   "source": "https://mtjonline.com/pages/store-locater"
+  },
+  "bin-saeed": {
+   "cities": [],
+   "source": null
+  },
+  "minnie-minors": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Sukkur",
+    "Abbottabad",
+    "Gujrat",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Mirpur",
+    "Jhelum",
+    "Okara",
+    "Sheikhupura",
+    "Wah Cantt",
+    "Dera Ghazi Khan"
+   ],
+   "source": "https://www.minnieminors.com/pages/store-finder"
+  },
+  "firdous": {
+   "cities": [],
+   "source": null
+  },
+  "bin-ilyas": {
+   "cities": [],
+   "source": null
+  },
+  "gulljee": {
+   "cities": [],
+   "source": null
+  },
+  "roheenaz": {
+   "cities": [],
+   "source": null
+  },
+  "puri": {
+   "cities": [],
+   "source": null
+  },
+  "aabyaan": {
+   "cities": [],
+   "source": null
+  },
+  "khas": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Abbottabad",
+    "Gujrat",
+    "Mardan",
+    "Jhelum",
+    "Sheikhupura"
+   ],
+   "source": "https://khasstores.com/pages/store-locator"
+  },
+  "dynasty": {
+   "cities": [],
+   "source": "https://www.dynastyfabrics.com/pages/store-locator-1"
+  },
+  "jacquard": {
+   "cities": [],
+   "source": null
+  },
+  "chenone": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Abbottabad",
+    "Gujrat"
+   ],
+   "source": "https://chenone.com/pages/chenone-store-locations"
+  },
+  "sohaye": {
+   "cities": [],
+   "source": "https://sohaye.com/pages/store-locator"
+  },
+  "ochre": {
+   "cities": [],
+   "source": "https://wearochre.com/pages/store-location"
+  },
+  "lawrencepur": {
+   "cities": [],
+   "source": null
+  },
+  "cocobee": {
+   "cities": [
+    "Lahore",
+    "Faisalabad",
+    "Gujranwala",
+    "Sialkot",
+    "Abbottabad"
+   ],
+   "source": "https://cocobee.com.pk/pages/store-locator"
+  },
+  "rollover": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Gujranwala",
+    "Sialkot",
+    "Sargodha",
+    "Bahawalpur",
+    "Gujrat",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Sheikhupura"
+   ],
+   "source": "https://rollover.com.pk/pages/store-locator"
+  },
+  "maria-b": {
+   "cities": [],
+   "source": "https://www.mariab.pk/pages/store-locator"
+  },
+  "sana-safinaz": {
+   "cities": [],
+   "source": "https://sanasafinaz.com/pages/store-locator"
+  },
+  "asim-jofa": {
+   "cities": [],
+   "source": null
+  },
+  "baroque": {
+   "cities": [
+    "Lahore"
+   ],
+   "source": "https://baroque.pk/pages/our-store"
+  },
+  "so-kamal": {
+   "cities": [],
+   "source": "https://www.sokamal.com/pages/our-stores"
+  },
+  "elan": {
+   "cities": [],
+   "source": "https://elan.pk/pages/retail-locations"
+  },
+  "zara-shahjahan": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad"
+   ],
+   "source": "https://zarashahjahan.com/pages/stores"
+  },
+  "faiza-saqlain": {
+   "cities": [],
+   "source": null
+  },
+  "hussain-rehar": {
+   "cities": [],
+   "source": null
+  },
+  "sadaf-fawad-khan": {
+   "cities": [],
+   "source": "https://sadaffawadkhan.com/pages/stores-locator"
+  },
+  "afrozeh": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Multan",
+    "Hyderabad",
+    "Sialkot",
+    "Quetta",
+    "Gujrat",
+    "Sahiwal",
+    "Mirpur",
+    "Jhelum",
+    "Okara"
+   ],
+   "source": "https://www.afrozeh.com/pages/store-locator"
+  },
+  "sobia-nazir": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Peshawar",
+    "Rahim Yar Khan"
+   ],
+   "source": "https://sobianazir.net/pages/store-locations"
+  },
+  "republic-womenswear": {
+   "cities": [
+    "Lahore"
+   ],
+   "source": "https://www.republicwomenswear.com/pages/stores"
+  },
+  "kross-kulture": {
+   "cities": [
+    "Lahore",
+    "Multan"
+   ],
+   "source": "https://krosskultureclothing.myshopify.com/pages/store-locator"
+  },
+  "nureh": {
+   "cities": [
+    "Lahore",
+    "Islamabad",
+    "Faisalabad"
+   ],
+   "source": "https://nureh.pk/pages/store-locator"
+  },
+  "iznik": {
+   "cities": [],
+   "source": null
+  },
+  "mohagni": {
+   "cities": [],
+   "source": null
+  },
+  "zaha": {
+   "cities": [
+    "Lahore"
+   ],
+   "source": "https://www.zaha.pk/pages/retail-location"
+  },
+  "gulaal": {
+   "cities": [],
+   "source": null
+  },
+  "rang-rasiya": {
+   "cities": [],
+   "source": null
+  },
+  "amir-adnan": {
+   "cities": [],
+   "source": "https://amiradnan.com/pages/https-amiradnan-com-pages-https-amir-adnan-designer-myshopify-com-pages-store-locator-2"
+  },
+  "ismail-farid": {
+   "cities": [
+    "Karachi",
+    "Lahore"
+   ],
+   "source": "https://www.ismailfarid.com/pages/store-locations"
+  },
+  "agha-noor": {
+   "cities": [],
+   "source": "https://pk.aghanoorofficial.com/pages/find-us"
+  },
+  "jazmin": {
+   "cities": [
+    "Lahore",
+    "Islamabad"
+   ],
+   "source": "https://jazmin.pk/pages/store-locator"
+  },
+  "ammara-khan": {
+   "cities": [],
+   "source": null
+  },
+  "qalamkar": {
+   "cities": [],
+   "source": null
+  },
+  "saira-rizwan": {
+   "cities": [],
+   "source": "https://sairarizwan.pk/pages/find-us"
+  },
+  "kanwal-malik": {
+   "cities": [],
+   "source": null
+  },
+  "emaan-adeel": {
+   "cities": [],
+   "source": null
+  },
+  "xenia": {
+   "cities": [
+    "Lahore"
+   ],
+   "source": "https://www.xeniaformals.com/pages/store-locator"
+  },
+  "vanya": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Faisalabad"
+   ],
+   "source": "https://vanya.pk/pages/store-locator"
+  },
+  "maryum-n-maria": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Sargodha",
+    "Abbottabad",
+    "Gujrat",
+    "Sahiwal"
+   ],
+   "source": "https://maryumnmaria.com/pages/store-location"
+  },
+  "shiza-hassan": {
+   "cities": [],
+   "source": null
+  },
+  "asifa-nabeel": {
+   "cities": [],
+   "source": null
+  },
+  "akbar-aslam": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Sialkot",
+    "Gujrat"
+   ],
+   "source": "https://www.akbaraslam.com/pages/store-location"
+  },
+  "wardha-saleem": {
+   "cities": [
+    "Karachi",
+    "Rawalpindi",
+    "Hyderabad"
+   ],
+   "source": "https://wardhasaleem.com/pages/store-locator"
+  },
+  "taana-baana": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Gujranwala",
+    "Sialkot",
+    "Sargodha",
+    "Bahawalpur",
+    "Abbottabad",
+    "Gujrat",
+    "Mirpur",
+    "Jhelum",
+    "Wah Cantt"
+   ],
+   "source": "https://taanabaana.pk/pages/store-locators"
+  },
+  "sana-abbas": {
+   "cities": [],
+   "source": null
+  },
+  "sable-vogue": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Gujranwala",
+    "Quetta",
+    "Sargodha",
+    "Gujrat",
+    "Sahiwal",
+    "Jhelum",
+    "Okara"
+   ],
+   "source": "https://sablev.net/pages/retail-locations"
+  },
+  "yahsir-waheed": {
+   "cities": [],
+   "source": null
+  },
+  "republic-omar-farooq": {
+   "cities": [],
+   "source": "https://republicbespoke.com/pages/find-store"
+  },
+  "bareeze-man": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Faisalabad",
+    "Multan",
+    "Gujranwala",
+    "Sialkot",
+    "Gujrat",
+    "Sahiwal"
+   ],
+   "source": "https://bareezeman.com/pages/store-locator"
+  },
+  "lulusar": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Gujranwala",
+    "Sialkot"
+   ],
+   "source": "https://www.lulusar.com/pages/store-locator"
+  },
+  "ego": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Faisalabad",
+    "Hyderabad"
+   ],
+   "source": "https://wearego.com/pages/select-store"
+  },
+  "mausummery": {
+   "cities": [],
+   "source": null
+  },
+  "motifz": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Abbottabad",
+    "Gujrat",
+    "Mardan",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Okara"
+   ],
+   "source": "https://motifz.com.pk/pages/our-stores"
+  },
+  "wasli": {
+   "cities": [],
+   "source": null
+  },
+  "sitara-studio": {
+   "cities": [
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Gujranwala",
+    "Sargodha"
+   ],
+   "source": "https://sitarastudio.pk/pages/store-locator"
+  },
+  "daigen-co": {
+   "cities": [],
+   "source": null
+  },
+  "nakoosh": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Multan",
+    "Hyderabad",
+    "Sialkot"
+   ],
+   "source": "https://nakoosh.com/pages/store-locations"
+  },
+  "shahzeb-saeed": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Rawalpindi",
+    "Multan",
+    "Hyderabad",
+    "Gujranwala",
+    "Bahawalpur",
+    "Gujrat",
+    "Rahim Yar Khan"
+   ],
+   "source": "https://shahzebsaeed.com/pages/our-outlets"
+  },
+  "vestir-de": {
+   "cities": [],
+   "source": null
+  },
+  "sprinkles": {
+   "cities": [],
+   "source": null
+  },
+  "wearable-outfit": {
+   "cities": [],
+   "source": null
+  },
+  "ismails-clothing": {
+   "cities": [
+    "Lahore",
+    "Islamabad",
+    "Faisalabad",
+    "Multan",
+    "Gujranwala",
+    "Bahawalpur",
+    "Gujrat",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Okara",
+    "Dera Ghazi Khan"
+   ],
+   "source": "https://www.ismailsclothing.com/pages/stores-location"
+  },
+  "diners": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Sargodha",
+    "Bahawalpur",
+    "Sukkur",
+    "Gujrat",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Mirpur",
+    "Jhelum",
+    "Okara",
+    "Wah Cantt",
+    "Dera Ghazi Khan"
+   ],
+   "source": "https://diners.com.pk/pages/store-locations"
+  },
+  "charcoal": {
+   "cities": [],
+   "source": "https://charcoal.com.pk/pages/store-locator"
+  },
+  "cambridge": {
+   "cities": [],
+   "source": "https://thecambridgeshop.com/pages/store-locator"
+  },
+  "chester-bernard": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad"
+   ],
+   "source": "https://chesterbernard.com/pages/location"
+  },
+  "monark": {
+   "cities": [
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Gujranwala",
+    "Sialkot"
+   ],
+   "source": "https://monark.com.pk/pages/store-locator"
+  },
+  "uniworth": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Gujranwala",
+    "Sialkot",
+    "Sargodha",
+    "Bahawalpur",
+    "Abbottabad",
+    "Gujrat",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Okara"
+   ],
+   "source": "https://uniworthshop.com/pages/store-locator"
+  },
+  "royal-tag": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Sahiwal",
+    "Rahim Yar Khan"
+   ],
+   "source": "https://royaltag.com.pk/pages/store-locator"
+  },
+  "furor": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Faisalabad",
+    "Multan",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Quetta",
+    "Bahawalpur",
+    "Sahiwal",
+    "Jhelum",
+    "Sheikhupura"
+   ],
+   "source": "https://furorjeans.com/pages/store-locator"
+  },
+  "focus": {
+   "cities": [
+    "Lahore",
+    "Islamabad",
+    "Faisalabad",
+    "Multan",
+    "Gujranwala",
+    "Sialkot",
+    "Sargodha",
+    "Abbottabad",
+    "Gujrat",
+    "Sahiwal",
+    "Rahim Yar Khan",
+    "Sheikhupura"
+   ],
+   "source": "https://focusclothing.pk/pages/locations"
+  },
+  "oxford": {
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Hyderabad",
+    "Gujranwala",
+    "Sargodha",
+    "Bahawalpur",
+    "Abbottabad",
+    "Mardan",
+    "Okara"
+   ],
+   "source": "https://www.oxford.com.pk/pages/store-locator-1"
+  },
+  "hang-ten": {
+   "cities": [
+    "Lahore",
+    "Islamabad"
+   ],
+   "source": "https://hangten.com.pk/pages/our-outlets"
+  },
+  "mendeez": {
+   "cities": [
+    "Karachi"
+   ],
+   "source": "https://mendeez.com/pages/store-locator"
+  }
+ }
+}

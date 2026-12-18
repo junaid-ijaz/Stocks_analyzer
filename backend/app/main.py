@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from . import alerts, auth, collector, db, mailer
+from . import alerts, auth, collector, db, mailer, stores
 from .shopify import clean_title
 from .brands import BRANDS, BY_SLUG, ELSEWHERE, Brand
 
@@ -42,6 +42,7 @@ def brand_view(brand: Brand, saved: dict[str, Any] | None, since: dict[str, Any]
         "url": brand.url,
         "sections": list(brand.sections),
         "kind": brand.kind,
+        "cities": stores.cities(brand.slug),  # where it has its own shops; None: we couldn't tell
         "checked_at": (saved or {}).get("checked_at"),
         "failing": bool((saved or {}).get("error")),
         "sale": summary or None,  # None: not read yet
@@ -70,7 +71,10 @@ async def sales(response: Response):
     checked = [v["checked_at"] for v in views if v["checked_at"]]
     response.headers["Cache-Control"] = "public, max-age=300"
     elsewhere = [{"slug": e.slug, "name": e.name, "url": e.url} for e in ELSEWHERE]
-    return {"brands": views, "elsewhere": elsewhere, "checked_at": max(checked) if checked else None}
+    # The cities the city filter offers: those where at least two brands have a shop, biggest first.
+    cities = [c for c in stores.CITIES if sum(c in (v["cities"] or ()) for v in views) >= 2]
+    return {"brands": views, "elsewhere": elsewhere, "cities": cities, "stores_checked": stores.checked(),
+            "checked_at": max(checked) if checked else None}
 
 
 @app.get("/api/deals")

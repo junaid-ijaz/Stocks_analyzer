@@ -183,3 +183,22 @@ def test_link_only_brands_have_their_own_page_addresses():
     slugs = [e.slug for e in ELSEWHERE]
     assert "khaadi" in slugs and "cotton-cotton" in slugs
     assert len(set(slugs)) == len(slugs) and not set(slugs) & set(BY_SLUG)
+
+
+def test_brands_say_where_their_shops_are(monkeypatch):
+    """A brand's cities come from the saved store lists; one we couldn't read says None, never []. The filter
+    offers only cities where two or more brands have a shop, biggest first."""
+    from app import stores
+
+    saved = {"checked": "2026-12-18", "brands": {
+        "gul-ahmed": {"cities": ["Karachi", "Lahore", "Quetta"]},
+        "limelight": {"cities": ["Karachi", "Lahore"]},
+        "outfitters": {"cities": []},
+    }}
+    monkeypatch.setattr(stores, "_saved", lambda: saved)
+    body = TestClient(app).get("/api/sales").json()
+    by_slug = {b["slug"]: b for b in body["brands"]}
+    assert by_slug["gul-ahmed"]["cities"] == ["Karachi", "Lahore", "Quetta"]
+    assert by_slug["outfitters"]["cities"] is None and by_slug["engine"]["cities"] is None
+    assert body["cities"] == ["Karachi", "Lahore"]
+    assert body["stores_checked"] == "2026-12-18"

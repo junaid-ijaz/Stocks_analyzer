@@ -80,7 +80,7 @@ export default async function Home() {
         )}
       </section>
 
-      {brands.length > 0 && <SaleBoard brands={brands} elsewhere={sales?.elsewhere} />}
+      {brands.length > 0 && <SaleBoard brands={brands} elsewhere={sales?.elsewhere} cities={sales?.cities} />}
 
       {deals && deals.length > 0 && (
         <section aria-labelledby="deals">

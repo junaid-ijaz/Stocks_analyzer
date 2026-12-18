@@ -22,10 +22,11 @@ type Kind = "all" | BrandKind;
 const TILES = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5";
 
 /** Every brand, on sale first, with filters for who you're shopping for, how big the discount, and the kind of brand. */
-export default function SaleBoard({ brands, elsewhere = [] }: { brands: BrandSale[]; elsewhere?: OtherShop[] }) {
+export default function SaleBoard({ brands, elsewhere = [], cities = [] }: { brands: BrandSale[]; elsewhere?: OtherShop[]; cities?: string[] }) {
   const [section, setSection] = useState<Section | null>(null);
   const [minOff, setMinOff] = useState<Discount>("0");
   const [kind, setKind] = useState<Kind>("all");
+  const [city, setCity] = useState("");
   const [sort, setSort] = useState<Sort>("off");
   const [query, setQuery] = useState("");
 
@@ -37,7 +38,7 @@ export default function SaleBoard({ brands, elsewhere = [] }: { brands: BrandSal
   const reducedFor = (b: BrandSale) => (section ? b.sale?.sections.find((x) => x.name === section)?.items ?? 0 : b.sale?.on_sale_items ?? 0);
 
   const shown = brands.filter((b) =>
-    (section == null || b.sections.includes(section)) && (kind === "all" || b.kind === kind) && named(b.name) && (min === 0 || offFor(b) >= min));
+    (section == null || b.sections.includes(section)) && (kind === "all" || b.kind === kind) && (!city || !!b.cities?.includes(city)) && named(b.name) && (min === 0 || offFor(b) >= min));
   const onSale = (b: BrandSale) => b.sale?.status === "sale" && reducedFor(b) > 0;
   const saleNow = shown.filter(onSale).sort((a, b) =>
     sort === "most" ? reducedFor(b) - reducedFor(a)
@@ -46,11 +47,15 @@ export default function SaleBoard({ brands, elsewhere = [] }: { brands: BrandSal
     : offFor(b) - offFor(a) || reducedFor(b) - reducedFor(a));
   const rest = shown.filter((b) => !onSale(b));
   // We know nothing about these shops' prices or kind: they only match a search by name.
-  const others = section == null && min === 0 && kind === "all" ? elsewhere.filter((e) => named(e.name)) : [];
+  const others = section == null && min === 0 && kind === "all" && !city ? elsewhere.filter((e) => named(e.name)) : [];
 
-  const active = [section != null, min > 0, kind !== "all", q !== ""].filter(Boolean).length;
-  const clear = () => { setSection(null); setMinOff("0"); setKind("all"); setQuery(""); };
+  const active = [section != null, min > 0, kind !== "all", city !== "", q !== ""].filter(Boolean).length;
+  const clear = () => { setSection(null); setMinOff("0"); setKind("all"); setCity(""); setQuery(""); };
+  // Brands whose store list we couldn't read: left out of a city's list, and we say so.
+  const unknown = city ? brands.filter((b) => !b.cities?.length).length : 0;
+  const cityOptions = [{ key: "", label: "Any city" }, ...cities.map((c) => ({ key: c, label: c }))];
   const label = section ? SECTIONS.find((s) => s.key === section)!.label : null;
+  const scope = [label, city && `in ${city}`].filter(Boolean).join(" "); // "Women in Lahore"
 
   return (
     <div className="space-y-16">
@@ -66,12 +71,21 @@ export default function SaleBoard({ brands, elsewhere = [] }: { brands: BrandSal
       >
         <FilterSelect label="Off" value={minOff} options={DISCOUNTS} onChange={setMinOff} all="0" />
         <FilterSelect label="Type" value={kind} options={TYPES} onChange={setKind} all="all" />
+        {cities.length > 0 && <FilterSelect label="City" value={city} options={cityOptions} onChange={setCity} all="" />}
         <FilterSelect label="Sort" value={sort} options={SORTS} onChange={setSort} />
         <FilterSearch value={query} onChange={setQuery} placeholder="Find a brand" />
       </FilterBar>
 
+      {city && (
+        <p className="-mt-8 max-w-3xl text-sm leading-relaxed text-muted">
+          Brands with their own shop in {city}, from the store list on each brand&apos;s site. {unknown} brands
+          don&apos;t publish a list we can read, so they aren&apos;t here even if they have a shop in {city}.
+          In-store prices can differ from online ones. Every brand delivers across Pakistan.
+        </p>
+      )}
+
       <section aria-labelledby="on-sale">
-        <SectionHead id="on-sale" eyebrow={label ? `${label}, on sale now` : "On sale now"}
+        <SectionHead id="on-sale" eyebrow={scope ? `${scope}, on sale now` : "On sale now"}
           title={saleNow.length ? <>{saleNow.length} {saleNow.length === 1 ? "brand" : "brands"} with a sale on</> : "No sales match"} />
         {saleNow.length > 0 ? (
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-3">

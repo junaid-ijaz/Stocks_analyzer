@@ -54,6 +54,8 @@ export type BrandSale = {
   url: string;
   sections: Section[];
   kind?: BrandKind;
+  /** Cities where it has its own shops, from its site's store list; null when we couldn't read the list. */
+  cities?: string[] | null;
   checked_at: string | null;
   failing: boolean;
   sale: Sale | null; // null: not read yet
@@ -66,7 +68,15 @@ export type SalePeriod = { slug: string; started_at: string; ended_at: string | 
 /** A brand whose shop we can't read for prices: listed with a link only. */
 export type OtherShop = { slug: string; name: string; url: string };
 
-export type Sales = { brands: BrandSale[]; elsewhere?: OtherShop[]; checked_at: string | null };
+export type Sales = {
+  brands: BrandSale[];
+  elsewhere?: OtherShop[];
+  /** The cities the city filter offers, biggest first. */
+  cities?: string[];
+  /** When we last read the brands' store lists. */
+  stores_checked?: string | null;
+  checked_at: string | null;
+};
 export type BrandPage = BrandSale & { deals: Deal[]; history: SalePeriod[] };
 
 export class ApiError extends Error {

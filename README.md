@@ -21,6 +21,16 @@ the brand's own image server, small, never copied. To add a brand, add a line to
 A brand is **on sale** when at least 20 products and a tenth of its shop are reduced by 5% or more (`backend/app/sales.py`).
 Discounts above 90% are left out as mistyped original prices.
 
+### Store cities
+
+The city filter uses `backend/app/stores.json`: the cities where each brand has its own shops, read from the
+store-list page on the brand's own site (stockist lists don't count). Brands whose list loads only in a browser
+are saved with no cities and shown as "not known". Shops open and close slowly; refresh it every month or two:
+
+```sh
+cd backend && uv run python scripts/store_cities.py
+```
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/) and Node 20+.
