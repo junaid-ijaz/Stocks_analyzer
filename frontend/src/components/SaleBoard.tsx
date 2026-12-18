@@ -26,7 +26,9 @@ export default function SaleBoard({ brands, elsewhere = [], cities = [] }: { bra
   const [section, setSection] = useState<Section | null>(null);
   const [minOff, setMinOff] = useState<Discount>("0");
   const [kind, setKind] = useState<Kind>("all");
-  const [city, setCity] = useState("");
+  // "" anywhere, "shops" has shops of its own, "online" online only, or a city
+  const [place, setPlace] = useState("");
+  const city = place === "shops" || place === "online" ? "" : place;
   const [sort, setSort] = useState<Sort>("off");
   const [query, setQuery] = useState("");
 
@@ -38,7 +40,7 @@ export default function SaleBoard({ brands, elsewhere = [], cities = [] }: { bra
   const reducedFor = (b: BrandSale) => (section ? b.sale?.sections.find((x) => x.name === section)?.items ?? 0 : b.sale?.on_sale_items ?? 0);
 
   const shown = brands.filter((b) =>
-    (section == null || b.sections.includes(section)) && (kind === "all" || b.kind === kind) && (!city || !!b.cities?.includes(city)) && named(b.name) && (min === 0 || offFor(b) >= min));
+    (section == null || b.sections.includes(section)) && (kind === "all" || b.kind === kind) && (place === "" || (place === "shops" ? !!b.shops : place === "online" ? b.shops === false : !!b.cities?.includes(place))) && named(b.name) && (min === 0 || offFor(b) >= min));
   const onSale = (b: BrandSale) => b.sale?.status === "sale" && reducedFor(b) > 0;
   const saleNow = shown.filter(onSale).sort((a, b) =>
     sort === "most" ? reducedFor(b) - reducedFor(a)
@@ -47,15 +49,21 @@ export default function SaleBoard({ brands, elsewhere = [], cities = [] }: { bra
     : offFor(b) - offFor(a) || reducedFor(b) - reducedFor(a));
   const rest = shown.filter((b) => !onSale(b));
   // We know nothing about these shops' prices or kind: they only match a search by name.
-  const others = section == null && min === 0 && kind === "all" && !city ? elsewhere.filter((e) => named(e.name)) : [];
+  const others = section == null && min === 0 && kind === "all" && !place ? elsewhere.filter((e) => named(e.name)) : [];
 
-  const active = [section != null, min > 0, kind !== "all", city !== "", q !== ""].filter(Boolean).length;
-  const clear = () => { setSection(null); setMinOff("0"); setKind("all"); setCity(""); setQuery(""); };
+  const active = [section != null, min > 0, kind !== "all", place !== "", q !== ""].filter(Boolean).length;
+  const clear = () => { setSection(null); setMinOff("0"); setKind("all"); setPlace(""); setQuery(""); };
   // Brands whose store list we couldn't read: left out of a city's list, and we say so.
-  const unknown = city ? brands.filter((b) => !b.cities?.length).length : 0;
-  const cityOptions = [{ key: "", label: "Any city" }, ...cities.map((c) => ({ key: c, label: c }))];
+  const unknown = brands.filter((b) => (city ? !b.cities?.length : b.shops == null)).length;
+  const placeOptions = [
+    { key: "", label: "Anywhere" },
+    { key: "shops", label: "Has shops" },
+    { key: "online", label: "Online only" },
+    ...cities.map((c) => ({ key: c, label: c })),
+  ];
   const label = section ? SECTIONS.find((s) => s.key === section)!.label : null;
-  const scope = [label, city && `in ${city}`].filter(Boolean).join(" "); // "Women in Lahore"
+  const scope = [label, city ? `in ${city}` : place === "online" ? "online only" : place === "shops" ? "with shops" : ""]
+    .filter(Boolean).join(" "); // "Women in Lahore"
 
   return (
     <div className="space-y-16">
@@ -71,15 +79,18 @@ export default function SaleBoard({ brands, elsewhere = [], cities = [] }: { bra
       >
         <FilterSelect label="Off" value={minOff} options={DISCOUNTS} onChange={setMinOff} all="0" />
         <FilterSelect label="Type" value={kind} options={TYPES} onChange={setKind} all="all" />
-        {cities.length > 0 && <FilterSelect label="City" value={city} options={cityOptions} onChange={setCity} all="" />}
+        <FilterSelect label="Where" value={place} options={placeOptions} onChange={setPlace} all="" />
         <FilterSelect label="Sort" value={sort} options={SORTS} onChange={setSort} />
         <FilterSearch value={query} onChange={setQuery} placeholder="Find a brand" />
       </FilterBar>
 
-      {city && (
+      {place && (
         <p className="-mt-8 max-w-3xl text-sm leading-relaxed text-muted">
-          Brands with their own shop in {city}, from the store list on each brand&apos;s site. {unknown} brands
-          don&apos;t publish a list we can read, so they aren&apos;t here even if they have a shop in {city}.
+          {city ? <>Brands with their own shop in {city}, from the store list on each brand&apos;s site. {unknown} brands
+            don&apos;t publish a list we can read, so they aren&apos;t here even if they have a shop in {city}.</>
+          : place === "online" ? <>Brands that say on their own site that they sell only online. We couldn&apos;t tell for {unknown} brands,
+            so some of them may be online only too.</>
+          : <>Brands with shops of their own, from each brand&apos;s site. We couldn&apos;t tell for {unknown} brands.</>}{" "}
           In-store prices can differ from online ones. Every brand delivers across Pakistan.
         </p>
       )}

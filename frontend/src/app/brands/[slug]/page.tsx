@@ -148,12 +148,14 @@ async function Brand({ params }: { params: PageProps<"/brands/[slug]">["params"]
           <div className="mt-5"><StatusPill status={s?.status ?? null} /></div>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">{answer(b)}</p>
           {s?.complete === false && <p className="mt-3 max-w-xl text-sm text-faint">From the first {fmt(s.items, 0)} pieces in {b.name}&apos;s shop: it asked us to slow down, so we&apos;ll read the rest next time.</p>}
-          {b.cities?.length ? (
+          {b.shops != null && (
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-faint">
-              Shops in {b.cities.length === 1 ? b.cities[0] : `${b.cities.slice(0, -1).join(", ")} and ${b.cities.at(-1)}`}, from its own store list.
-              In-store prices can differ from online ones.
+              {b.shops === false ? <>{b.name} sells online only: it has no shops of its own, its site says.</>
+                : b.cities?.length ? <>Shops in {b.cities.length === 1 ? b.cities[0] : `${b.cities.slice(0, -1).join(", ")} and ${b.cities.at(-1)}`} as well as online, from its own store list.
+                  In-store prices can differ from online ones.</>
+                : <>Sells in its own shops as well as online. In-store prices can differ from online ones.</>}
             </p>
-          ) : null}
+          )}
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
             <a href={b.url} target="_blank" rel="noopener noreferrer nofollow" className="group inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas transition-colors hover:bg-sale">
               {reduced ? "Shop the sale" : "Visit the shop"} at {shopName(b.url)} <span aria-hidden className="transition-transform group-hover:translate-x-0.5">↗</span>

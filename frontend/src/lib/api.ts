@@ -54,6 +54,8 @@ export type BrandSale = {
   url: string;
   sections: Section[];
   kind?: BrandKind;
+  /** true: shops of its own as well as online; false: it says it sells only online; null: we don't know. */
+  shops?: boolean | null;
   /** Cities where it has its own shops, from its site's store list; null when we couldn't read the list. */
   cities?: string[] | null;
   checked_at: string | null;

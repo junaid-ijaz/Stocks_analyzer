@@ -28,5 +28,10 @@ def cities(slug: str) -> list[str] | None:
     return (_saved()["brands"].get(slug) or {}).get("cities") or None
 
 
+def has_shops(slug: str) -> bool | None:
+    """True: it has shops of its own; False: it says it sells only online; None: we don't know."""
+    return (_saved()["brands"].get(slug) or {}).get("shops")
+
+
 def checked() -> str | None:
     return _saved()["checked"]

@@ -8,6 +8,7 @@ A city counts when that page names it more often than the brand's home page does
 footer doesn't count, or when the page links to a page for that city's shops (/pages/karachi-stores).
 Stockist lists ("retailers") don't count: other people's shops don't run the brand's sale. A brand
 whose list we can't read is saved with no cities, which the site shows as "not known", never as none.
+A brand is "online only" only when it says so itself (see KNOWN): having no store page doesn't prove it.
 It reads at most five pages a brand, two seconds apart, as FairlightValue, and obeys robots.txt."""
 
 from __future__ import annotations
@@ -33,6 +34,16 @@ SKIP = re.compile(r"retailer|history|story|polic|hours|offer", re.I)
 
 # Store lists that only load in a browser: what the page itself says isn't the list.
 UNREADABLE = {"outfitters"}
+
+# What we know from elsewhere, with where it's said: True, it has shops of its own; False, it sells only online.
+KNOWN: dict[str, tuple[bool, str]] = {
+    "roheenaz": (False, "https://roheenaz.com/pages/faqs: \"Currently, ROHEENAZ is an online-only brand\""),
+    "bin-saeed": (True, "https://binsaeedfabric.com: \"Binsaeed has five official outlets\""),
+    "asifa-nabeel": (True, "https://asifaandnabeel.com: \"visiting our physical stores or shopping online\""),
+    "outfitters": (True, "https://outfitters.com.pk/pages/simplified-store-locator (loads in a browser)"),
+    "breakout": (True, "https://dailytimes.com.pk/1641/a-shoppers-paradise/ (2017: 46 stores in 16 cities)"),
+    "cougar": (True, "https://www.nation.com.pk/18-Nov-2024/cougar-clothing-brings-revolution-in-fashion-with-brand-new-kids-wear-collection-launch (30 outlets)"),
+}
 
 
 def count(city: str, text: str) -> int:
@@ -79,10 +90,16 @@ async def main() -> None:
             print(f"{brand.slug}: couldn't read ({type(result).__name__})")
             continue
         slug, cities, source = result
-        brands[slug] = {"cities": cities, "source": source}
-        print(f"{slug}: {', '.join(cities) or 'not known'}")
+        # A store-list page means shops of its own, even when we can't read which cities they're in.
+        shops: bool | None = True if source else None
+        if slug in KNOWN:
+            shops, source = KNOWN[slug]
+        brands[slug] = {"shops": shops, "cities": cities, "source": source}
+        where = {True: "shops", False: "online only", None: "not known"}[shops]
+        print(f"{slug}: {where}; {', '.join(cities) or 'cities not known'}")
     PATH.write_text(json.dumps({"checked": date.today().isoformat(), "brands": brands}, indent=1) + "\n")
-    print(f"{sum(1 for b in brands.values() if b['cities'])} of {len(BRANDS)} brands have known cities")
+    print(f"{sum(1 for b in brands.values() if b['shops'])} with shops, {sum(1 for b in brands.values() if b['shops'] is False)}"
+          f" online only, {sum(1 for b in brands.values() if b['cities'])} with known cities, of {len(BRANDS)}")
 
 
 if __name__ == "__main__":

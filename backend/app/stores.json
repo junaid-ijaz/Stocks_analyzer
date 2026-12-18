@@ -2,6 +2,7 @@
  "checked": "2026-12-18",
  "brands": {
   "gul-ahmed": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -30,6 +31,7 @@
    "source": "https://www.gulahmedshop.com/pages/store-locator"
   },
   "junaid-jamshed": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -59,10 +61,12 @@
    "source": "https://www.junaidjamshed.com/pages/store-locations"
   },
   "alkaram": {
+   "shops": true,
    "cities": [],
    "source": "https://www.alkaramstudio.com/pages/store-locator"
   },
   "limelight": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -92,14 +96,17 @@
    "source": "https://www.limelight.pk/pages/store-locator"
   },
   "outfitters": {
+   "shops": true,
    "cities": [],
-   "source": null
+   "source": "https://outfitters.com.pk/pages/simplified-store-locator (loads in a browser)"
   },
   "nishat-linen": {
+   "shops": true,
    "cities": [],
    "source": "https://nishatlinen.com/pages/store-locator"
   },
   "zellbury": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -111,6 +118,7 @@
    "source": "https://zellbury.com/pages/store-locator"
   },
   "bonanza-satrangi": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -137,14 +145,17 @@
    "source": "https://bonanzasatrangi.com/pages/store-locator"
   },
   "breakout": {
+   "shops": true,
    "cities": [],
-   "source": null
+   "source": "https://dailytimes.com.pk/1641/a-shoppers-paradise/ (2017: 46 stores in 16 cities)"
   },
   "ethnic": {
+   "shops": true,
    "cities": [],
    "source": "https://pk.ethnc.com/pages/shopspot-store-locator"
   },
   "generation": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -159,6 +170,7 @@
    "source": "https://generation.com.pk/pages/stores"
   },
   "beechtree": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -177,6 +189,7 @@
    "source": "https://beechtree.pk/pages/shopify-store-locator"
   },
   "edenrobe": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -206,6 +219,7 @@
    "source": "https://edenrobe.com/pages/store-locator"
   },
   "saya": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -235,6 +249,7 @@
    "source": "https://saya.pk/pages/shopify-store-locator"
   },
   "cross-stitch": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -253,6 +268,7 @@
    "source": "https://crossstitch.pk/pages/store-locations"
   },
   "chinyere": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -281,18 +297,22 @@
    "source": "https://www.chinyere.pk/pages/store-locator"
   },
   "zeen": {
+   "shops": true,
    "cities": [],
    "source": "https://zeenwoman.com/pages/store-locator"
   },
   "engine": {
+   "shops": true,
    "cities": [],
    "source": "https://engine.com.pk/pages/store-locator"
   },
   "cougar": {
+   "shops": true,
    "cities": [],
-   "source": null
+   "source": "https://www.nation.com.pk/18-Nov-2024/cougar-clothing-brings-revolution-in-fashion-with-brand-new-kids-wear-collection-launch (30 outlets)"
   },
   "almirah": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -312,14 +332,17 @@
    "source": "https://almirah.com.pk/pages/store-locator"
   },
   "mtj": {
+   "shops": true,
    "cities": [],
    "source": "https://mtjonline.com/pages/store-locater"
   },
   "bin-saeed": {
+   "shops": true,
    "cities": [],
-   "source": null
+   "source": "https://binsaeedfabric.com: \"Binsaeed has five official outlets\""
   },
   "minnie-minors": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -349,30 +372,37 @@
    "source": "https://www.minnieminors.com/pages/store-finder"
   },
   "firdous": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "bin-ilyas": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "gulljee": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "roheenaz": {
+   "shops": false,
    "cities": [],
-   "source": null
+   "source": "https://roheenaz.com/pages/faqs: \"Currently, ROHEENAZ is an online-only brand\""
   },
   "puri": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "aabyaan": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "khas": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -395,14 +425,17 @@
    "source": "https://khasstores.com/pages/store-locator"
   },
   "dynasty": {
+   "shops": true,
    "cities": [],
    "source": "https://www.dynastyfabrics.com/pages/store-locator-1"
   },
   "jacquard": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "chenone": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -422,18 +455,22 @@
    "source": "https://chenone.com/pages/chenone-store-locations"
   },
   "sohaye": {
+   "shops": true,
    "cities": [],
    "source": "https://sohaye.com/pages/store-locator"
   },
   "ochre": {
+   "shops": true,
    "cities": [],
    "source": "https://wearochre.com/pages/store-location"
   },
   "lawrencepur": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "cocobee": {
+   "shops": true,
    "cities": [
     "Lahore",
     "Faisalabad",
@@ -444,6 +481,7 @@
    "source": "https://cocobee.com.pk/pages/store-locator"
   },
   "rollover": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -464,32 +502,39 @@
    "source": "https://rollover.com.pk/pages/store-locator"
   },
   "maria-b": {
+   "shops": true,
    "cities": [],
    "source": "https://www.mariab.pk/pages/store-locator"
   },
   "sana-safinaz": {
+   "shops": true,
    "cities": [],
    "source": "https://sanasafinaz.com/pages/store-locator"
   },
   "asim-jofa": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "baroque": {
+   "shops": true,
    "cities": [
     "Lahore"
    ],
    "source": "https://baroque.pk/pages/our-store"
   },
   "so-kamal": {
+   "shops": true,
    "cities": [],
    "source": "https://www.sokamal.com/pages/our-stores"
   },
   "elan": {
+   "shops": true,
    "cities": [],
    "source": "https://elan.pk/pages/retail-locations"
   },
   "zara-shahjahan": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -498,18 +543,22 @@
    "source": "https://zarashahjahan.com/pages/stores"
   },
   "faiza-saqlain": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "hussain-rehar": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "sadaf-fawad-khan": {
+   "shops": true,
    "cities": [],
    "source": "https://sadaffawadkhan.com/pages/stores-locator"
   },
   "afrozeh": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -526,6 +575,7 @@
    "source": "https://www.afrozeh.com/pages/store-locator"
   },
   "sobia-nazir": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -536,12 +586,14 @@
    "source": "https://sobianazir.net/pages/store-locations"
   },
   "republic-womenswear": {
+   "shops": true,
    "cities": [
     "Lahore"
    ],
    "source": "https://www.republicwomenswear.com/pages/stores"
   },
   "kross-kulture": {
+   "shops": true,
    "cities": [
     "Lahore",
     "Multan"
@@ -549,6 +601,7 @@
    "source": "https://krosskultureclothing.myshopify.com/pages/store-locator"
   },
   "nureh": {
+   "shops": true,
    "cities": [
     "Lahore",
     "Islamabad",
@@ -557,32 +610,39 @@
    "source": "https://nureh.pk/pages/store-locator"
   },
   "iznik": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "mohagni": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "zaha": {
+   "shops": true,
    "cities": [
     "Lahore"
    ],
    "source": "https://www.zaha.pk/pages/retail-location"
   },
   "gulaal": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "rang-rasiya": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "amir-adnan": {
+   "shops": true,
    "cities": [],
    "source": "https://amiradnan.com/pages/https-amiradnan-com-pages-https-amir-adnan-designer-myshopify-com-pages-store-locator-2"
   },
   "ismail-farid": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore"
@@ -590,10 +650,12 @@
    "source": "https://www.ismailfarid.com/pages/store-locations"
   },
   "agha-noor": {
+   "shops": true,
    "cities": [],
    "source": "https://pk.aghanoorofficial.com/pages/find-us"
   },
   "jazmin": {
+   "shops": true,
    "cities": [
     "Lahore",
     "Islamabad"
@@ -601,32 +663,39 @@
    "source": "https://jazmin.pk/pages/store-locator"
   },
   "ammara-khan": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "qalamkar": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "saira-rizwan": {
+   "shops": true,
    "cities": [],
    "source": "https://sairarizwan.pk/pages/find-us"
   },
   "kanwal-malik": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "emaan-adeel": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "xenia": {
+   "shops": true,
    "cities": [
     "Lahore"
    ],
    "source": "https://www.xeniaformals.com/pages/store-locator"
   },
   "vanya": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -636,6 +705,7 @@
    "source": "https://vanya.pk/pages/store-locator"
   },
   "maryum-n-maria": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -654,14 +724,17 @@
    "source": "https://maryumnmaria.com/pages/store-location"
   },
   "shiza-hassan": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "asifa-nabeel": {
+   "shops": true,
    "cities": [],
-   "source": null
+   "source": "https://asifaandnabeel.com: \"visiting our physical stores or shopping online\""
   },
   "akbar-aslam": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -673,6 +746,7 @@
    "source": "https://www.akbaraslam.com/pages/store-location"
   },
   "wardha-saleem": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Rawalpindi",
@@ -681,6 +755,7 @@
    "source": "https://wardhasaleem.com/pages/store-locator"
   },
   "taana-baana": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -702,10 +777,12 @@
    "source": "https://taanabaana.pk/pages/store-locators"
   },
   "sana-abbas": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "sable-vogue": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -725,14 +802,17 @@
    "source": "https://sablev.net/pages/retail-locations"
   },
   "yahsir-waheed": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "republic-omar-farooq": {
+   "shops": true,
    "cities": [],
    "source": "https://republicbespoke.com/pages/find-store"
   },
   "bareeze-man": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -747,6 +827,7 @@
    "source": "https://bareezeman.com/pages/store-locator"
   },
   "lulusar": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -760,6 +841,7 @@
    "source": "https://www.lulusar.com/pages/store-locator"
   },
   "ego": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -770,10 +852,12 @@
    "source": "https://wearego.com/pages/select-store"
   },
   "mausummery": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "motifz": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -795,10 +879,12 @@
    "source": "https://motifz.com.pk/pages/our-stores"
   },
   "wasli": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "sitara-studio": {
+   "shops": true,
    "cities": [
     "Lahore",
     "Islamabad",
@@ -810,10 +896,12 @@
    "source": "https://sitarastudio.pk/pages/store-locator"
   },
   "daigen-co": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "nakoosh": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -825,6 +913,7 @@
    "source": "https://nakoosh.com/pages/store-locations"
   },
   "shahzeb-saeed": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -839,18 +928,22 @@
    "source": "https://shahzebsaeed.com/pages/our-outlets"
   },
   "vestir-de": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "sprinkles": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "wearable-outfit": {
+   "shops": null,
    "cities": [],
    "source": null
   },
   "ismails-clothing": {
+   "shops": true,
    "cities": [
     "Lahore",
     "Islamabad",
@@ -867,6 +960,7 @@
    "source": "https://www.ismailsclothing.com/pages/stores-location"
   },
   "diners": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -894,14 +988,17 @@
    "source": "https://diners.com.pk/pages/store-locations"
   },
   "charcoal": {
+   "shops": true,
    "cities": [],
    "source": "https://charcoal.com.pk/pages/store-locator"
   },
   "cambridge": {
+   "shops": true,
    "cities": [],
    "source": "https://thecambridgeshop.com/pages/store-locator"
   },
   "chester-bernard": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -910,6 +1007,7 @@
    "source": "https://chesterbernard.com/pages/location"
   },
   "monark": {
+   "shops": true,
    "cities": [
     "Lahore",
     "Islamabad",
@@ -922,6 +1020,7 @@
    "source": "https://monark.com.pk/pages/store-locator"
   },
   "uniworth": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -943,6 +1042,7 @@
    "source": "https://uniworthshop.com/pages/store-locator"
   },
   "royal-tag": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -960,6 +1060,7 @@
    "source": "https://royaltag.com.pk/pages/store-locator"
   },
   "furor": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -978,6 +1079,7 @@
    "source": "https://furorjeans.com/pages/store-locator"
   },
   "focus": {
+   "shops": true,
    "cities": [
     "Lahore",
     "Islamabad",
@@ -995,6 +1097,7 @@
    "source": "https://focusclothing.pk/pages/locations"
   },
   "oxford": {
+   "shops": true,
    "cities": [
     "Karachi",
     "Lahore",
@@ -1014,6 +1117,7 @@
    "source": "https://www.oxford.com.pk/pages/store-locator-1"
   },
   "hang-ten": {
+   "shops": true,
    "cities": [
     "Lahore",
     "Islamabad"
@@ -1021,6 +1125,7 @@
    "source": "https://hangten.com.pk/pages/our-outlets"
   },
   "mendeez": {
+   "shops": true,
    "cities": [
     "Karachi"
    ],

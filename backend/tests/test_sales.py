@@ -191,14 +191,17 @@ def test_brands_say_where_their_shops_are(monkeypatch):
     from app import stores
 
     saved = {"checked": "2026-12-18", "brands": {
-        "gul-ahmed": {"cities": ["Karachi", "Lahore", "Quetta"]},
-        "limelight": {"cities": ["Karachi", "Lahore"]},
-        "outfitters": {"cities": []},
+        "gul-ahmed": {"shops": True, "cities": ["Karachi", "Lahore", "Quetta"]},
+        "limelight": {"shops": True, "cities": ["Karachi", "Lahore"]},
+        "outfitters": {"shops": True, "cities": []},
+        "roheenaz": {"shops": False, "cities": []},
     }}
     monkeypatch.setattr(stores, "_saved", lambda: saved)
     body = TestClient(app).get("/api/sales").json()
     by_slug = {b["slug"]: b for b in body["brands"]}
     assert by_slug["gul-ahmed"]["cities"] == ["Karachi", "Lahore", "Quetta"]
     assert by_slug["outfitters"]["cities"] is None and by_slug["engine"]["cities"] is None
+    # Shops of its own, online only, or not known: no store list is not the same as online only.
+    assert [by_slug[s]["shops"] for s in ("outfitters", "roheenaz", "engine")] == [True, False, None]
     assert body["cities"] == ["Karachi", "Lahore"]
     assert body["stores_checked"] == "2026-12-18"

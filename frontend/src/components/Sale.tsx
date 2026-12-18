@@ -58,8 +58,9 @@ export function BrandCard({ brand: b, index = 0 }: { brand: BrandSale; index?: n
         </h3>
         <StatusPill status={s.status} />
       </div>
+      {where(b) && <p className="relative mt-1.5 text-xs text-faint">{where(b)}</p>}
 
-      <div className="mt-8"><UpTo off={s.max_off} /></div>
+      <div className="mt-7"><UpTo off={s.max_off} /></div>
 
       <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 text-sm">
         <div>
@@ -86,6 +87,14 @@ export function BrandCard({ brand: b, index = 0 }: { brand: BrandSale; index?: n
       </div>
     </article>
   );
+}
+
+/** Where you can buy from a brand: "Shops in 12 cities + online", "Online only", or null when we don't know. */
+export function where(b: Pick<BrandSale, "shops" | "cities">): string | null {
+  if (b.shops === false) return "Online only";
+  if (!b.shops) return null;
+  const n = b.cities?.length ?? 0;
+  return n ? `Shops in ${n === 1 ? b.cities![0] : `${n} cities`} + online` : "Shops + online";
 }
 
 /** Who a brand dresses, as one quiet line: "Women · Men · Kids". */
@@ -119,6 +128,7 @@ export function BrandTile({ brand: b }: { brand: BrandSale }) {
       <p className="text-sm leading-snug text-muted">
         {s?.status === "few" ? <>{fmt(s.on_sale_items, 0)} reduced · <span className="whitespace-nowrap text-gold">up to {s.max_off}%</span></> : s ? "All at full price" : "Not read yet"}
       </p>
+      {where(b) && <p className="text-xs text-faint">{where(b)}</p>}
     </Tile>
   );
 }
