@@ -10,7 +10,7 @@ export default async function Image() {
   return new ImageResponse(
     (
       <OgFrame>
-        <div style={{ display: "flex", fontSize: 76, fontWeight: 600, letterSpacing: -2, lineHeight: 1.1 }}>Which brands are on sale right now?</div>
+        <div style={{ display: "flex", flexWrap: "wrap", fontSize: 76, fontWeight: 400, letterSpacing: -2, lineHeight: 1.1 }}>Which brands are on sale&nbsp;<span style={{ color: OG_COLORS.sale }}>right now?</span></div>
         <div style={{ display: "flex", fontSize: 34, color: OG_COLORS.muted, marginTop: 24, lineHeight: 1.35 }}>
           {"Real discounts from Pakistan's favourite brands, checked every few hours."}
         </div>

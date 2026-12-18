@@ -2,28 +2,22 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { TOOLS } from "@/lib/tools";
-import { NewMark } from "./ToolsMenu";
+import { NAV } from "./NavLinks";
 
-/** On narrow screens the header has no room for every link, so they live in this menu. */
+/** On narrow screens the links live in this menu. */
 export default function MobileNav() {
   const menu = useRef<HTMLDivElement>(null);
   const close = () => menu.current?.hidePopover();
-  const link = "flex items-center gap-2 px-4 py-2.5 hover:bg-zinc-50";
   return (
     <div className="shrink-0 md:hidden">
-      <button type="button" popoverTarget="nav-menu" aria-label="Menu" className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100">
-        <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      <button type="button" popoverTarget="nav-menu" aria-label="Menu" className="grid h-10 w-10 cursor-pointer place-items-center rounded-full text-ink hover:bg-sand">
+        <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M4 8h16M4 16h16" /></svg>
       </button>
-      <nav id="nav-menu" ref={menu} popover="auto" className="fixed inset-auto right-3 top-15 m-0 w-64 rounded-xl border border-zinc-200 bg-white p-0 py-1 text-sm text-zinc-900 shadow-xl">
-        <Link href="/" onClick={close} className={link}>Sales right now</Link>
-        <Link href="/deals" onClick={close} className={link}>Best deals</Link>
-        <div className="my-1 border-t border-zinc-100" />
-        <div className="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Free tools</div>
-        {TOOLS.map((t) => (
-          <Link key={t.href} href={t.href} onClick={close} className={link}>{t.name}{t.isNew && <NewMark />}</Link>
+      <nav id="nav-menu" ref={menu} popover="auto" aria-label="Main"
+        className="fixed inset-auto right-3 top-16 m-0 w-64 rounded-2xl border border-line bg-surface p-2 text-ink shadow-[0_20px_50px_-20px_rgba(28,25,23,0.35)]">
+        {NAV.map((n) => (
+          <Link key={n.href} href={n.href} onClick={close} className="block rounded-xl px-4 py-3 font-display text-lg hover:bg-canvas">{n.label}</Link>
         ))}
-        <Link href="/tools" onClick={close} className={`${link} text-emerald-700`}>All tools →</Link>
       </nav>
     </div>
   );

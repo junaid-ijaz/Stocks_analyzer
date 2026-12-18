@@ -2,10 +2,11 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center">
-      <p className="font-medium">We couldn&apos;t find that page.</p>
-      <p className="mt-1 text-sm text-zinc-500">If you were looking for a brand, it may not be one we follow yet.</p>
-      <Link href="/" className="mt-4 inline-block text-sm text-emerald-700 hover:underline">See every brand&apos;s sale</Link>
+    <div className="mx-auto max-w-xl py-16 text-center">
+      <div className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-gold">Not found</div>
+      <h1 className="mt-4 font-display text-4xl font-light tracking-tight">We couldn&apos;t find that page</h1>
+      <p className="mt-4 text-muted">If you were looking for a brand, it may not be one we follow yet.</p>
+      <Link href="/" className="mt-8 inline-block rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas hover:bg-sale">See what&apos;s on sale</Link>
     </div>
   );
 }

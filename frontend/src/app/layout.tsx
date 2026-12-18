@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import Analytics from "@/components/Analytics";
 import MobileNav from "@/components/MobileNav";
-import ToolsMenu from "@/components/ToolsMenu";
+import NavLinks from "@/components/NavLinks";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/seo";
-import { TOOLS } from "@/lib/tools";
 import ScrollToTop from "@/components/ScrollToTop";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://fairlightvalue.com"),
@@ -34,51 +34,50 @@ const SITE_LD = [
   { "@type": "Organization", name: "Fairlight Value", url: SITE_URL, logo: `${SITE_URL}/icon.svg` },
 ];
 
-/** A rising light over a horizon: good value, seen clearly. */
-function Logo() {
+/** The wordmark: the name in the serif, "Value" in small spaced capitals. */
+function Wordmark({ light = false }: { light?: boolean }) {
   return (
-    <span className="grid h-7 w-7 place-items-center rounded-md bg-emerald-600 text-white" aria-hidden>
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-        <path d="M4 18h16M7.5 18a4.5 4.5 0 0 1 9 0M12 6.5v2.5M6.3 9.8l1.6 1.6M17.7 9.8l-1.6 1.6" />
-      </svg>
+    <span className="flex items-baseline gap-2 whitespace-nowrap">
+      <span className={`font-display text-[1.6rem] font-medium leading-none tracking-tight ${light ? "text-canvas" : "text-ink"}`}>Fairlight</span>
+      <span className={`text-[0.62rem] font-semibold uppercase tracking-[0.32em] ${light ? "text-gold" : "text-gold"}`}>Value</span>
     </span>
   );
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-canvas text-ink">
         <JsonLd data={SITE_LD} />
         <Suspense fallback={null}><ScrollToTop /><Analytics /></Suspense>
-        <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/90 backdrop-blur">
-          <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 sm:gap-6 py-3">
-            <Link href="/" aria-label="Fairlight Value home" className="flex shrink-0 items-center gap-2 tracking-tight">
-              <Logo />
-              <span className="hidden whitespace-nowrap sm:inline"><span className="font-semibold">Fairlight</span> <span className="font-normal text-zinc-500">Value</span></span>
-            </Link>
-            <nav aria-label="Sales" className="hidden flex-1 items-center gap-1 text-sm font-medium md:flex">
-              <Link href="/" className="rounded-lg px-3 py-2 text-zinc-700 hover:bg-zinc-100">Sales right now</Link>
-              <Link href="/deals" className="rounded-lg px-3 py-2 text-zinc-700 hover:bg-zinc-100">Best deals</Link>
-            </nav>
-            <div className="flex-1 md:hidden" />
-            <ToolsMenu />
+        <header className="sticky top-0 z-20 border-b border-line bg-canvas/85 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
+            <Link href="/" aria-label="Fairlight Value home"><Wordmark /></Link>
+            <NavLinks />
             <MobileNav />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
-        <footer className="border-t border-zinc-200 bg-white">
-          <nav aria-label="Site" className="mx-auto flex max-w-7xl flex-wrap gap-x-5 gap-y-1 px-4 pt-4 text-sm">
-            <Link href="/" className="text-zinc-700 hover:text-emerald-700">Sales right now</Link>
-            <Link href="/deals" className="text-zinc-700 hover:text-emerald-700">Best deals</Link>
-            {TOOLS.map((t) => <Link key={t.href} href={t.href} className="text-zinc-700 hover:text-emerald-700">{t.name}</Link>)}
-          </nav>
-          <p className="mx-auto max-w-7xl px-4 py-4 text-xs leading-relaxed text-zinc-500">
-            Prices and discounts come from each brand&apos;s own online shop, checked every few hours, and can change at any time:
-            check the brand&apos;s site before you buy. Fairlight Value is independent and not connected to any brand; brand names
-            belong to their owners. Calculators give estimates. We use Google Analytics to count visits.
-            <span className="mt-1 block">© Fairlight Value</span>
-          </p>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-5 pb-20 pt-8 sm:px-8 sm:pt-12">{children}</main>
+        <footer className="bg-ink text-canvas/70">
+          <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr]">
+            <div className="space-y-4">
+              <Wordmark light />
+              <p className="max-w-md text-sm leading-relaxed">
+                Every sale worth knowing about, from Pakistan&apos;s favourite brands. We read each brand&apos;s own online shop every
+                few hours and show you the real discounts, not the banner.
+              </p>
+            </div>
+            <nav aria-label="Footer" className="flex flex-col gap-3 text-sm md:items-end">
+              <Link href="/" className="hover:text-canvas">On sale now</Link>
+              <Link href="/deals" className="hover:text-canvas">Best deals</Link>
+            </nav>
+          </div>
+          <div className="border-t border-canvas/10">
+            <p className="mx-auto max-w-7xl px-5 py-6 text-xs leading-relaxed text-canvas/50 sm:px-8">
+              Prices can change at any time: check the brand&apos;s site before you buy. Fairlight Value is independent and not
+              connected to any brand; brand names belong to their owners. We use Google Analytics to count visits. © Fairlight Value
+            </p>
+          </div>
         </footer>
       </body>
     </html>

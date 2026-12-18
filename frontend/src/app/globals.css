@@ -1,42 +1,63 @@
 @import "tailwindcss";
 
+/*
+ * The theme: a warm ivory page, near-black ink, hairline rules and one deep crimson kept for
+ * sales and discounts alone, so a reduction is the only thing that ever looks "red".
+ * Headlines and big numbers in Fraunces (a soft, high-contrast serif); everything else in Geist.
+ */
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
 }
 
-/* Light theme only for now; the cards and badges are designed for it. */
+@theme {
+  --color-canvas: #faf7f2;
+  --color-surface: #ffffff;
+  --color-sand: #f2ece3;
+  --color-line: #e7dfd3;
+  --color-ink: #1c1917;
+  --color-ink-soft: #3a3430;
+  --color-muted: #736a61;
+  --color-faint: #a59d93;
+  --color-gold: #a8875a;
+  --color-sale: #a3233a;
+  --color-sale-deep: #841a2d;
+  --color-sale-tint: #f7e8ea;
+}
+
 :root {
   color-scheme: light;
 }
 
-/* Search dialog: the page behind stays still, and it eases in. */
-html:has(.search-dialog[open]) {
-  overflow: hidden;
-  scrollbar-gutter: stable;
+body {
+  font-feature-settings: "ss01", "cv11";
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .search-dialog[open] {
-    animation: search-in 140ms ease-out;
-  }
+/* Big serif figures: lining numbers that line up. */
+.font-display {
+  font-variant-numeric: lining-nums;
+  font-optical-sizing: auto;
 }
 
-@keyframes search-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.98);
-  }
+::selection {
+  background: var(--color-sale-tint);
+  color: var(--color-sale-deep);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
 }
 
 /* Dropdowns: our own arrow, with room around it. Outside any layer, so it wins over padding utilities. */
 select {
   appearance: none;
   padding-right: 2.5rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2371717a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23736a61' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
-  background-size: 1.1rem;
+  background-size: 1rem;
   cursor: pointer;
 }
 
@@ -47,22 +68,30 @@ select {
   }
 }
 
-/* Work in progress of unknown length: a bar that slides across. Still, if motion is reduced. */
-.progress-slide {
-  width: 40%;
+/* Questions: a plus that turns into a minus. */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .faq-plus {
+  transform: rotate(45deg);
 }
 
+/* Pages and cards ease in, gently. */
 @media (prefers-reduced-motion: no-preference) {
-  .progress-slide {
-    animation: progress-slide 1.2s ease-in-out infinite;
+  .rise {
+    animation: rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .faq-plus {
+    transition: transform 200ms ease;
   }
 }
 
-@keyframes progress-slide {
+@keyframes rise {
   from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(250%);
+    opacity: 0;
+    transform: translateY(10px);
   }
 }

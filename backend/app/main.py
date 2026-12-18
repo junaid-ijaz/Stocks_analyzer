@@ -8,12 +8,13 @@ from typing import Any, Literal
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import collector, db, metals
-from .brands import BRANDS, BY_SLUG, Brand
+from . import collector, db
+from .shopify import clean_title
+from .brands import BRANDS, BY_SLUG, ELSEWHERE, Brand
 
 logging.basicConfig(level=logging.INFO)
 
-Section = Literal["women", "men", "kids", "shoes", "home"]
+Section = Literal["women", "men", "kids"]
 STATUS_ORDER = {"sale": 0, "few": 1, "none": 2, None: 3}
 
 
@@ -32,12 +33,13 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allo
 def brand_view(brand: Brand, saved: dict[str, Any] | None, since: dict[str, Any] | None, deals: bool = False) -> dict[str, Any]:
     """A brand and its latest sale. Without `deals`, its products are left out: the list stays small."""
     summary = dict((saved or {}).get("summary") or {})
-    found_deals = summary.pop("deals", [])
+    found_deals = [{**d, "title": clean_title(d["title"])} for d in summary.pop("deals", [])]  # also tidies ones saved before
     return {
         "slug": brand.slug,
         "name": brand.name,
         "url": brand.url,
         "sections": list(brand.sections),
+        "kind": brand.kind,
         "checked_at": (saved or {}).get("checked_at"),
         "failing": bool((saved or {}).get("error")),
         "sale": summary or None,  # None: not read yet
@@ -60,12 +62,13 @@ async def health():
 
 @app.get("/api/sales")
 async def sales(response: Response):
-    """Every brand we follow, those on sale first, biggest discount first."""
+    """Every brand we follow, those on sale first, biggest discount first, and the ones we can only link to."""
     saved, since = db.statuses(), db.current_sales()
     views = ordered([brand_view(b, saved.get(b.slug), since.get(b.slug)) for b in BRANDS])
     checked = [v["checked_at"] for v in views if v["checked_at"]]
     response.headers["Cache-Control"] = "public, max-age=300"
-    return {"brands": views, "checked_at": max(checked) if checked else None}
+    elsewhere = [{"name": e.name, "url": e.url} for e in ELSEWHERE]
+    return {"brands": views, "elsewhere": elsewhere, "checked_at": max(checked) if checked else None}
 
 
 @app.get("/api/deals")
@@ -82,7 +85,7 @@ async def deals(
         if brand is None or not saved["summary"]:
             continue
         mine = [d for d in saved["summary"]["deals"] if section is None or d["section"] == section]
-        found += [{**d, "brand_name": brand.name} for d in mine[:per_brand]]
+        found += [{**d, "title": clean_title(d["title"]), "brand_name": brand.name} for d in mine[:per_brand]]
     found.sort(key=lambda d: (-d["off"], d["price"]))
     response.headers["Cache-Control"] = "public, max-age=300"
     return {"deals": found[:limit]}
@@ -97,13 +100,3 @@ async def brand(slug: str, response: Response):
     view = brand_view(b, db.statuses().get(slug), db.current_sales().get(slug), deals=True)
     response.headers["Cache-Control"] = "public, max-age=300"
     return {**view, "history": db.sale_periods(slug)}
-
-
-@app.get("/api/metals")
-async def metal_prices(response: Response):
-    """Gold and silver in rupees per tola, from world prices, for the zakat calculator."""
-    found = await metals.prices()
-    if found is None:
-        raise HTTPException(503, "Gold and silver prices are unavailable right now")
-    response.headers["Cache-Control"] = "public, max-age=600"
-    return found

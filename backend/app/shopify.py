@@ -14,15 +14,26 @@ from .config import settings
 PAGE_SIZE = 250  # Shopify's most a page
 THUMB_WIDTH = 360  # Shopify's image server resizes on request: small pictures, light pages
 
-# Which part of the shop a product is in, from its type, tags and name. First match wins:
-# "girls' sandals" is kids, a "men's towel" is home.
+# Who a product is for, from its type, tags and name. First match wins: "girls' kurta" is kids.
 _SECTION_WORDS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("kids", re.compile(r"\b(kids?|boys?|girls?|toddlers?|infants?|bab(y|ies)|juniors?|newborn)\b")),
-    ("shoes", re.compile(r"\b(shoes?|sandals?|slippers?|sneakers?|heels?|pumps?|loafers?|boots?|chappals?|khussas?|footwear|kolhapuris?|peshawaris?|moccasins?|flip ?flops?|trainers?|slides?|mules?|joggers?)\b")),
-    ("home", re.compile(r"\b(bed ?sheets?|bed ?linen|duvets?|quilts?|pillows?|cushions?|curtains?|towels?|comforters?|home|table ?cloths?|blankets?|mattress\w*|bath ?robes?|throws?)\b")),
     ("men", re.compile(r"\b(men|mens|men's|man|gents|male|menswear)\b")),
     ("women", re.compile(r"\b(women|womens|women's|woman|ladies|female|womenswear|unstitched|pret|rtw|dupattas?|lawn|kurtis?|lehengas?|sarees?|abayas?)\b")),
 )
+
+# We follow clothes only: shoes, homeware, scent, jewellery, bags and the like are left out.
+# Read from the product's type and name, not its tags: shops tag clothes with "matching bag" and so on.
+_NOT_CLOTHES = re.compile(
+    r"\b(shoes?|sandals?|slippers?|sneakers?|heels?|pumps?|loafers?|boots?|chappals?|khussas?|footwear|kolhapuris?|peshawaris?|moccasins?|flip ?flops?|mules?|"
+    r"bed ?sheets?|bed ?linen|duvets?|quilts?|pillows?|cushions?|curtains?|towels?|comforters?|home|table ?cloths?|blankets?|mattress\w*|throws?|candles?|"
+    r"fragrances?|perfumes?|attars?|eau de|body ?mists?|deodorants?|colognes?|cosmetics?|make ?up|lipsticks?|nail ?paints?|skin ?care|lotions?|soaps?|"
+    r"jewell?e?ry|earrings?|necklaces?|bracelets?|bangles?|rings?|pendants?|anklets?|"
+    r"bags?|handbags?|clutch(es)?|wallets?|totes?|backpacks?|pouch(es)?|belts?|watches?|sunglasses|gift ?cards?)\b"
+)
+
+
+def is_clothing(product: dict[str, Any]) -> bool:
+    return not _NOT_CLOTHES.search(f"{product.get('product_type') or ''} {product.get('title') or ''}".lower())
 
 
 def section_of(product: dict[str, Any], brand: Brand) -> str:
@@ -31,6 +42,18 @@ def section_of(product: dict[str, Any], brand: Brand) -> str:
         if section in brand.sections and words.search(text):
             return section
     return brand.sections[0]
+
+
+_CODE = re.compile(r"\s*[|/-]\s*[A-Z0-9]+(?:-[A-Z0-9]+){2,}\s*$")  # "… | JJLT-S-24-365": a stock code
+
+
+def clean_title(title: str) -> str:
+    """Product names as people read them: no stock codes, and not shouted in capitals."""
+    t = _CODE.sub("", title.strip()).strip()
+    letters = [c for c in t if c.isalpha()]
+    if letters and sum(c.isupper() for c in letters) / len(letters) > 0.8:
+        t = " ".join(w if len(w) <= 3 and w.isupper() and not w.isalpha() else w.capitalize() for w in t.split())
+    return t
 
 
 def _money(value: Any) -> float | None:
@@ -48,7 +71,9 @@ def thumbnail(src: str | None) -> str | None:
 
 
 def parse(product: dict[str, Any], brand: Brand) -> dict[str, Any] | None:
-    """One product as we keep it, priced at its best available offer. None if it has no price."""
+    """One product as we keep it, priced at its best available offer. None if it has no price or isn't clothing."""
+    if not is_clothing(product):
+        return None
     variants = product.get("variants") or []
     in_stock = [v for v in variants if v.get("available")]
     best = None  # (off, price, was)
@@ -64,7 +89,7 @@ def parse(product: dict[str, Any], brand: Brand) -> dict[str, Any] | None:
     images = product.get("images") or []
     return {
         "id": product.get("id"),
-        "title": (product.get("title") or "").strip(),
+        "title": clean_title(product.get("title") or ""),
         "url": f"{brand.url}/products/{product.get('handle')}",
         "image": thumbnail(images[0].get("src") if images else None),
         "section": section_of(product, brand),

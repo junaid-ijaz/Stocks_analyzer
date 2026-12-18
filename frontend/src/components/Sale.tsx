@@ -8,15 +8,23 @@ export const shopName = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "")
 
 export const sectionLabel = (key: string) => SECTIONS.find((s) => s.key === key)?.label ?? key;
 
-const STATUS: Record<SaleStatus, [string, string]> = {
-  sale: ["On sale", "bg-rose-600 text-white"],
-  few: ["A few markdowns", "bg-amber-100 text-amber-900"],
-  none: ["No sale right now", "bg-zinc-100 text-zinc-600"],
+/** Small spaced capitals: labels, eyebrows and table heads. */
+export const CAPS = "text-[0.68rem] font-semibold uppercase tracking-[0.16em]";
+
+const STATUS: Record<SaleStatus, [string, string, string]> = {
+  sale: ["On sale", "text-sale", "bg-sale"],
+  few: ["A few markdowns", "text-gold", "bg-gold"],
+  none: ["Full price", "text-faint", "bg-faint"],
 };
 
 export function StatusPill({ status }: { status: SaleStatus | null }) {
-  const [label, style] = status ? STATUS[status] : ["Checking…", "bg-zinc-100 text-zinc-500"];
-  return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${style}`}>{label}</span>;
+  const [label, text, dot] = status ? STATUS[status] : ["Checking", "text-faint", "bg-faint"];
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1.5 ${CAPS} ${text}`}>
+      <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${dot} ${status === "sale" ? "motion-safe:animate-pulse" : ""}`} />
+      {label}
+    </span>
+  );
 }
 
 /** "Started 6 days ago", or "On since at least 18 Dec 2026" when it was on before we started looking. */
@@ -25,70 +33,126 @@ export function Since({ brand: b }: { brand: BrandSale }) {
   return b.since.first_check ? <>On since at least {day(b.since.started_at)}</> : <>Started <Ago iso={b.since.started_at} /></>;
 }
 
-/** A brand at a glance: is it on sale, how big, since when. */
-export function BrandCard({ brand: b }: { brand: BrandSale }) {
-  const s = b.sale;
-  const onSale = s?.status === "sale";
+/** "Up to 70% off", set like a magazine headline. */
+export function UpTo({ off, size = "lg" }: { off: number; size?: "lg" | "xl" }) {
   return (
-    <article className={`flex h-full flex-col rounded-xl border bg-white p-4 sm:p-5 ${onSale ? "border-rose-200" : "border-zinc-200"}`}>
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-lg font-semibold leading-tight">
-          <Link href={`/brands/${b.slug}`} className="hover:text-emerald-700">{b.name}</Link>
+    <div className="flex items-end gap-2 text-sale">
+      <span className={`${CAPS} mb-2 text-muted`}>Up to</span>
+      <span className={`font-display font-light leading-[0.85] tracking-tight ${size === "xl" ? "text-7xl sm:text-8xl" : "text-6xl"}`}>
+        {off}<span className="align-top text-[0.5em]">%</span>
+      </span>
+      <span className={`${CAPS} mb-2 text-muted`}>off</span>
+    </div>
+  );
+}
+
+/** A brand on sale: how big, how much of the shop, since when. */
+export function BrandCard({ brand: b, index = 0 }: { brand: BrandSale; index?: number }) {
+  const s = b.sale!;
+  return (
+    <article className="rise group relative flex h-full flex-col rounded-2xl border border-line bg-surface p-6 transition-shadow hover:shadow-[0_24px_60px_-30px_rgba(28,25,23,0.35)] sm:p-7" style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}>
+      <div className="flex items-start justify-between gap-4">
+        <h3 className="font-display text-2xl font-medium leading-tight tracking-tight">
+          {/* The whole card opens the brand's page. */}
+          <Link href={`/brands/${b.slug}`} className="after:absolute after:inset-0 after:rounded-2xl">{b.name}</Link>
         </h3>
-        <StatusPill status={s?.status ?? null} />
+        <StatusPill status={s.status} />
       </div>
 
-      {s && s.status !== "none" ? (
-        <div className="mt-3">
-          <div className={`text-3xl font-semibold tracking-tight tabular-nums ${onSale ? "text-rose-700" : "text-zinc-800"}`}>Up to {s.max_off}% off</div>
-          <p className="mt-1 text-sm text-zinc-600">
-            {fmt(s.on_sale_items, 0)} {s.on_sale_items === 1 ? "item" : "items"} reduced
-            {onSale && <>, {Math.round(s.share * 100)}% of the shop. Typically {s.typical_off}% off.</>}
-          </p>
-          {s.complete === false && <p className="mt-1 text-xs text-zinc-500">From the first {fmt(s.items, 0)} items in the shop: we&apos;ll read the rest next time.</p>}
-        </div>
-      ) : (
-        <p className="mt-3 text-sm text-zinc-600">{s ? "Everything is at full price today." : "We're reading this brand's shop for the first time."}</p>
-      )}
+      <div className="mt-8"><UpTo off={s.max_off} /></div>
 
-      {onSale && s.sections.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-1.5 text-xs">
+      <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 text-sm">
+        <div>
+          <dt className={`${CAPS} text-faint`}>Reduced</dt>
+          <dd className="mt-1 tabular-nums text-ink-soft">{fmt(s.on_sale_items, 0)} pieces</dd>
+        </div>
+        <div>
+          <dt className={`${CAPS} text-faint`}>Typically</dt>
+          <dd className="mt-1 tabular-nums text-ink-soft">{s.typical_off}% off</dd>
+        </div>
+      </dl>
+
+      {s.sections.length > 0 && (
+        <ul className="mt-5 flex flex-wrap gap-1.5 text-xs">
           {s.sections.map((x) => (
-            <li key={x.name} className="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-700">{sectionLabel(x.name)} <b className="font-semibold">up to {x.max_off}%</b></li>
+            <li key={x.name} className="rounded-full border border-line px-2.5 py-1 text-muted">{sectionLabel(x.name)} · {x.max_off}%</li>
           ))}
         </ul>
       )}
 
-      <div className="mt-auto pt-4">
-        {onSale && b.since && <p className="mb-2 text-xs text-zinc-500"><Since brand={b} /></p>}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <Link href={`/brands/${b.slug}`} className="font-medium text-emerald-700 hover:text-emerald-800">{s && s.status !== "none" ? "See the deals →" : "Sale history →"}</Link>
-          <a href={b.url} target="_blank" rel="noopener noreferrer nofollow" className="text-zinc-500 hover:text-zinc-800">{shopName(b.url)} ↗</a>
-        </div>
+      <div className="mt-auto flex items-center justify-between gap-3 pt-6 text-sm">
+        <span className="text-xs text-faint">{b.since ? <Since brand={b} /> : s.complete === false ? "Part of the shop read so far" : null}</span>
+        <span aria-hidden className="text-ink transition-transform group-hover:translate-x-1">→</span>
       </div>
     </article>
   );
 }
 
-/** One reduced product: picture, discount, prices, and a link to it in the brand's own shop. */
+/** Who a brand dresses, as one quiet line: "Women · Men · Kids". */
+const dresses = (sections: string[]) => sections.map(sectionLabel).join(" · ");
+
+/** The shared tile: the brand's name set large on a sand label, the details underneath. */
+function Tile({ name, badge, children, foot, muted = false }: { name: React.ReactNode; badge?: React.ReactNode; children?: React.ReactNode; foot: React.ReactNode; muted?: boolean }) {
+  return (
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_22px_50px_-28px_rgba(28,25,23,0.4)]">
+      {badge && <div className="pointer-events-none absolute left-3.5 top-3 z-10">{badge}</div>}
+      <div className={`grid min-h-32 flex-1 place-items-center px-4 pb-7 pt-9 text-center transition-colors duration-300 sm:min-h-36 ${muted ? "bg-canvas" : "bg-sand/70"} group-hover:bg-ink`}>
+        <h3 className={`font-display text-[1.6rem] font-normal leading-[1.08] tracking-tight text-balance transition-colors duration-300 group-hover:text-canvas sm:text-3xl ${muted ? "text-ink-soft" : "text-ink"}`}>{name}</h3>
+      </div>
+      <div className="space-y-1.5 border-t border-line px-4 py-3.5">
+        {children}
+        <div className="flex items-center justify-between gap-2">{foot}</div>
+      </div>
+    </article>
+  );
+}
+
+/** A brand not on sale (or with only a few markdowns): its name, who it dresses, and where it stands. */
+export function BrandTile({ brand: b }: { brand: BrandSale }) {
+  const s = b.sale;
+  return (
+    <Tile
+      name={<Link href={`/brands/${b.slug}`} className="after:absolute after:inset-0 after:rounded-2xl">{b.name}</Link>}
+      badge={<StatusPill status={s?.status ?? null} />}
+      foot={<span className={`${CAPS} text-faint`}>{dresses(b.sections)}</span>}
+    >
+      <p className="text-sm leading-snug text-muted">
+        {s?.status === "few" ? <>{fmt(s.on_sale_items, 0)} reduced · <span className="whitespace-nowrap text-gold">up to {s.max_off}%</span></> : s ? "All at full price" : "Not read yet"}
+      </p>
+    </Tile>
+  );
+}
+
+/** A brand we can only point to: its shop opens in a new tab. */
+export function ShopTile({ name, url }: { name: string; url: string }) {
+  return (
+    <Tile
+      muted
+      name={<a href={url} target="_blank" rel="noopener noreferrer nofollow" className="after:absolute after:inset-0 after:rounded-2xl">{name}</a>}
+      foot={<><span className="truncate text-sm text-muted">{shopName(url)}</span><span aria-hidden className="text-faint transition-colors group-hover:text-ink">↗</span></>}
+    />
+  );
+}
+
+/** One reduced piece: picture, discount, prices, and a link to it in the brand's own shop. */
 export function DealCard({ deal: d, brandName }: { deal: Deal; brandName?: string }) {
   const name = brandName ?? d.brand_name;
   return (
-    <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" className="group flex h-full flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white hover:border-emerald-400">
-      <div className="relative aspect-[3/4] bg-zinc-100">
+    <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" className="group block">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-sand">
         {d.image && (
           // The brand's own picture, small, straight from its shop: we don't copy or store it.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={d.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          <img src={d.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
         )}
-        <span className="absolute left-2 top-2 rounded-md bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white tabular-nums">−{Math.round(d.off * 100)}%</span>
+        <span className="absolute left-0 top-3 bg-sale px-2.5 py-1 text-xs font-semibold tabular-nums tracking-wide text-white">−{Math.round(d.off * 100)}%</span>
       </div>
-      <div className="flex flex-1 flex-col p-3">
-        {name && <div className="text-xs font-medium text-zinc-500">{name}</div>}
-        <div className="mt-0.5 line-clamp-2 text-sm leading-snug group-hover:text-emerald-800">{d.title}</div>
-        <div className="mt-auto pt-2 text-sm tabular-nums">
-          <b className="font-semibold text-rose-700">{price(d.price)}</b>
-          {d.was && <s className="ml-1.5 text-xs text-zinc-400">{price(d.was)}</s>}
+      <div className="mt-3 space-y-1">
+        {name && <div className={`${CAPS} text-faint`}>{name}</div>}
+        <div className="line-clamp-2 text-sm leading-snug text-ink-soft group-hover:text-ink">{d.title}</div>
+        <div className="flex items-baseline gap-2 pt-0.5 tabular-nums">
+          <span className="font-medium text-sale">{price(d.price)}</span>
+          {d.was && <s className="text-xs text-faint">{price(d.was)}</s>}
         </div>
       </div>
     </a>
@@ -97,7 +161,7 @@ export function DealCard({ deal: d, brandName }: { deal: Deal; brandName?: strin
 
 export function DealGrid({ deals, brandName }: { deals: Deal[]; brandName?: string }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
       {deals.map((d) => (
         <li key={`${d.brand}-${d.id}`} className="min-w-0">
           <DealCard deal={d} brandName={brandName} />
@@ -107,11 +171,56 @@ export function DealGrid({ deals, brandName }: { deals: Deal[]; brandName?: stri
   );
 }
 
-export function CheckedNote({ checkedAt }: { checkedAt: string | null }) {
+export function CheckedNote({ checkedAt, className = "" }: { checkedAt: string | null; className?: string }) {
   return (
-    <p className="text-xs text-zinc-500">
-      {checkedAt ? <>Prices checked <Ago iso={checkedAt} />.</> : "Prices are being checked."} We read each brand&apos;s own online shop every few hours.
-      Prices can change at any time: check the brand&apos;s site before you buy.
+    <p className={`text-xs text-faint ${className}`}>
+      {checkedAt ? <>Prices checked <Ago iso={checkedAt} /></> : "Prices are being checked"} · straight from each brand&apos;s own shop
     </p>
+  );
+}
+
+/** A section's heading: a small eyebrow over a serif title, with room for a link or controls. */
+export function SectionHead({ eyebrow, title, children, id }: { eyebrow?: string; title: React.ReactNode; children?: React.ReactNode; id?: string }) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div>
+        {eyebrow && <div className={`${CAPS} mb-2 text-gold`}>{eyebrow}</div>}
+        <h2 id={id} className="font-display text-3xl font-normal tracking-tight sm:text-4xl">{title}</h2>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Questions and answers: serif title on the left, the list on the right. */
+export function Faq({ faq, title = "Good to know" }: { faq: [string, string][]; title?: string }) {
+  return (
+    <section aria-labelledby="faq" className="grid gap-8 border-t border-line pt-14 md:grid-cols-[1fr_2fr]">
+      <div>
+        <div className={`${CAPS} mb-2 text-gold`}>Questions</div>
+        <h2 id="faq" className="font-display text-3xl font-normal tracking-tight">{title}</h2>
+      </div>
+      <div className="divide-y divide-line border-y border-line">
+        {faq.map(([q, a]) => (
+          <details key={q} className="group">
+            <summary className="flex cursor-pointer items-center justify-between gap-6 py-5 text-[1.05rem] text-ink">
+              {q}
+              <span aria-hidden className="faq-plus font-display text-2xl font-light leading-none text-muted">+</span>
+            </summary>
+            <p className="max-w-2xl pb-6 text-sm leading-relaxed text-muted">{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** "Women", "Men"…: rounded choices, the chosen one filled in ink. */
+export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick}
+      className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm transition-colors ${on ? "border-ink bg-ink text-canvas" : "border-line bg-surface text-ink-soft hover:border-ink/40"}`}>
+      {children}
+    </button>
   );
 }

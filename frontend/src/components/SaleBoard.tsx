@@ -1,57 +1,113 @@
 "use client";
 
 import { useState } from "react";
-import { SECTIONS, type BrandSale, type Section } from "@/lib/api";
-import { BrandCard } from "./Sale";
+import { KINDS, SECTIONS, type BrandKind, type BrandSale, type OtherShop, type Section } from "@/lib/api";
+import { DISCOUNTS, FilterBar, FilterSearch, FilterSelect, type Discount } from "./Filters";
+import { BrandCard, BrandTile, Chip, SectionHead, ShopTile } from "./Sale";
 
-/** Every brand, on sale first, with a filter for what you're shopping for. */
-export default function SaleBoard({ brands }: { brands: BrandSale[] }) {
+/** Letters only, for matching "j." to "J." and "gul ahmed" to "Gul Ahmed". */
+const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const SORTS = [
+  { key: "off", label: "Biggest discount" },
+  { key: "most", label: "Most reduced" },
+  { key: "new", label: "Newest sale" },
+  { key: "az", label: "A to Z" },
+] as const;
+type Sort = (typeof SORTS)[number]["key"];
+
+const TYPES = [{ key: "all", label: "All brands" }, ...KINDS] as const;
+type Kind = "all" | BrandKind;
+
+const TILES = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5";
+
+/** Every brand, on sale first, with filters for who you're shopping for, how big the discount, and the kind of brand. */
+export default function SaleBoard({ brands, elsewhere = [] }: { brands: BrandSale[]; elsewhere?: OtherShop[] }) {
   const [section, setSection] = useState<Section | null>(null);
-  const [all, setAll] = useState(false);
+  const [minOff, setMinOff] = useState<Discount>("0");
+  const [kind, setKind] = useState<Kind>("all");
+  const [sort, setSort] = useState<Sort>("off");
+  const [query, setQuery] = useState("");
 
-  const sells = (b: BrandSale) => section == null || b.sections.includes(section);
-  // A section is "on sale" at a brand only if it has reduced items there.
-  const onSale = (b: BrandSale) => b.sale?.status === "sale" && (section == null || b.sale.sections.some((x) => x.name === section));
-  const shown = brands.filter(sells);
-  const saleNow = shown.filter(onSale);
+  const q = plain(query);
+  const min = Number(minOff);
+  const named = (name: string) => !q || plain(name).includes(q);
+  /** The brand's biggest discount for who you're shopping for. */
+  const offFor = (b: BrandSale) => (section ? b.sale?.sections.find((x) => x.name === section)?.max_off ?? 0 : b.sale?.max_off ?? 0);
+  const reducedFor = (b: BrandSale) => (section ? b.sale?.sections.find((x) => x.name === section)?.items ?? 0 : b.sale?.on_sale_items ?? 0);
+
+  const shown = brands.filter((b) =>
+    (section == null || b.sections.includes(section)) && (kind === "all" || b.kind === kind) && named(b.name) && (min === 0 || offFor(b) >= min));
+  const onSale = (b: BrandSale) => b.sale?.status === "sale" && reducedFor(b) > 0;
+  const saleNow = shown.filter(onSale).sort((a, b) =>
+    sort === "most" ? reducedFor(b) - reducedFor(a)
+    : sort === "new" ? (b.since?.started_at ?? "").localeCompare(a.since?.started_at ?? "")
+    : sort === "az" ? a.name.localeCompare(b.name)
+    : offFor(b) - offFor(a) || reducedFor(b) - reducedFor(a));
   const rest = shown.filter((b) => !onSale(b));
+  // We know nothing about these shops' prices or kind: they only match a search by name.
+  const others = section == null && min === 0 && kind === "all" ? elsewhere.filter((e) => named(e.name)) : [];
+
+  const active = [section != null, min > 0, kind !== "all", q !== ""].filter(Boolean).length;
+  const clear = () => { setSection(null); setMinOff("0"); setKind("all"); setQuery(""); };
+  const label = section ? SECTIONS.find((s) => s.key === section)!.label : null;
 
   return (
-    <section aria-labelledby="brands" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="brands" className="text-lg font-semibold">
-          {saleNow.length} of {shown.length} {section ? `${SECTIONS.find((s) => s.key === section)!.label.toLowerCase()}'s ` : ""}brands on sale
-        </h2>
-        <div role="group" aria-label="What are you shopping for?" className="flex flex-wrap gap-1.5">
-          {[{ key: null, label: "Everything" }, ...SECTIONS].map((s) => (
-            <button key={s.label} type="button" aria-pressed={section === s.key} onClick={() => setSection(s.key)}
-              className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${section === s.key ? "border-emerald-600 bg-emerald-600 font-medium text-white" : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"}`}>
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="space-y-16">
+      <FilterBar
+        active={active}
+        inPanel={active - (section != null ? 1 : 0)}
+        onClear={clear}
+        summary={<><span className="font-medium text-ink">{saleNow.length}</span> on sale · {rest.length} {min ? <>with <span className="hidden sm:inline">smaller </span>markdowns</> : "not on sale"}</>}
+        chips={<>
+          <Chip on={section == null} onClick={() => setSection(null)}>Everyone</Chip>
+          {SECTIONS.map((s) => <Chip key={s.key} on={section === s.key} onClick={() => setSection(s.key)}>{s.label}</Chip>)}
+        </>}
+      >
+        <FilterSelect label="Off" value={minOff} options={DISCOUNTS} onChange={setMinOff} all="0" />
+        <FilterSelect label="Type" value={kind} options={TYPES} onChange={setKind} all="all" />
+        <FilterSelect label="Sort" value={sort} options={SORTS} onChange={setSort} />
+        <FilterSearch value={query} onChange={setQuery} placeholder="Find a brand" />
+      </FilterBar>
 
-      {saleNow.length > 0 ? (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {saleNow.map((b) => <li key={b.slug} className="min-w-0"><BrandCard brand={b} /></li>)}
-        </ul>
-      ) : (
-        <p className="rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600">None of these brands is on sale right now. Check back soon: we look every few hours.</p>
-      )}
+      <section aria-labelledby="on-sale">
+        <SectionHead id="on-sale" eyebrow={label ? `${label}, on sale now` : "On sale now"}
+          title={saleNow.length ? <>{saleNow.length} {saleNow.length === 1 ? "brand" : "brands"} with a sale on</> : "No sales match"} />
+        {saleNow.length > 0 ? (
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {saleNow.map((b, i) => <li key={b.slug} className="min-w-0"><BrandCard brand={b} index={i} /></li>)}
+          </ul>
+        ) : (
+          <div className="rounded-2xl border border-line bg-surface p-8 text-muted">
+            {active ? <>No brand has a sale on that matches these filters right now.{" "}
+              <button type="button" onClick={clear} className="cursor-pointer text-ink underline decoration-gold underline-offset-4">Clear the filters</button></>
+              : "None of these brands has a sale on right now. We look every few hours, so check back soon."}
+          </div>
+        )}
+      </section>
 
       {rest.length > 0 && (
-        <div>
-          <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="cursor-pointer text-sm font-medium text-emerald-700 hover:text-emerald-800">
-            {all ? "Hide" : "Show"} the {rest.length} {rest.length === 1 ? "brand" : "brands"} not on sale
-          </button>
-          {all && (
-            <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {rest.map((b) => <li key={b.slug} className="min-w-0"><BrandCard brand={b} /></li>)}
-            </ul>
-          )}
-        </div>
+        <section aria-labelledby="not-on-sale">
+          <SectionHead id="not-on-sale" eyebrow={min ? "Smaller markdowns" : "Worth watching"} title={min ? `A few pieces at ${min}% off or more` : "Not on sale yet"}>
+            <span className="text-sm text-muted">{rest.length} {rest.length === 1 ? "brand" : "brands"}</span>
+          </SectionHead>
+          <ul className={TILES}>
+            {rest.map((b) => <li key={b.slug} className="min-w-0"><BrandTile brand={b} /></li>)}
+          </ul>
+        </section>
       )}
-    </section>
+
+      {others.length > 0 && (
+        <section aria-labelledby="elsewhere">
+          <SectionHead id="elsewhere" eyebrow="Also in Pakistan" title="Brands we can't read yet" />
+          <p className="-mt-4 mb-6 max-w-2xl text-muted">
+            Their shops don&apos;t list prices in a way we can read, so we can&apos;t tell you whether they&apos;re on sale. Visit them directly.
+          </p>
+          <ul className={TILES}>
+            {others.map((e) => <li key={e.url} className="min-w-0"><ShopTile name={e.name} url={e.url} /></li>)}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }

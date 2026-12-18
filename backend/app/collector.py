@@ -1,4 +1,4 @@
-"""Reads every brand's shop every few hours, one brand at a time, and saves what it finds."""
+"""Reads every brand's shop every few hours, a few shops at a time, and saves what it finds."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ async def check(client: httpx.AsyncClient, brand: Brand) -> None:
         if not items:
             raise ValueError("the shop listed no products")
     except (httpx.HTTPError, ValueError, shopify.SlowedDown) as exc:
-        log.warning("%s: %s", brand.name, exc)
+        log.warning("%s: %s: %s", brand.name, type(exc).__name__, exc)
         db.save_failure(brand.slug, f"{type(exc).__name__}: {exc}", when)
         return
     summary = {**summarise(brand, items), "complete": complete}
@@ -38,16 +38,29 @@ def due(tried_at: str | None, now: datetime) -> bool:
     return tried_at is None or now - datetime.fromisoformat(tried_at) >= timedelta(hours=settings.check_every_hours)
 
 
+def queue(tried: dict[str, str | None], now: datetime) -> list[Brand]:
+    """The brands due a read: never-read ones first, then the longest since we tried."""
+    due_now = [b for b in BRANDS if due(tried.get(b.slug), now)]
+    return sorted(due_now, key=lambda b: tried.get(b.slug) or "")
+
+
 async def keep_fresh() -> None:
     headers = {"User-Agent": settings.user_agent, "Accept": "application/json"}
     async with httpx.AsyncClient(timeout=30, headers=headers, follow_redirects=True) as client:
         while True:
             try:
                 tried = {slug: s["tried_at"] for slug, s in db.statuses().items()}
-                for brand in BRANDS:
-                    if due(tried.get(brand.slug), datetime.now(timezone.utc)):
+                todo = queue(tried, datetime.now(timezone.utc))
+                # Several shops at once, never two requests to the same shop at once: each shop's
+                # own pace and "slow down" answers are kept exactly as they would be alone.
+                gate = asyncio.Semaphore(settings.shops_at_once)
+
+                async def one(brand: Brand) -> None:
+                    async with gate:
                         await check(client, brand)
                         await asyncio.sleep(settings.request_delay_seconds)
+
+                await asyncio.gather(*(one(b) for b in todo))
             except Exception:
                 log.exception("sale check failed")
             await asyncio.sleep(LOOK_EVERY.total_seconds())

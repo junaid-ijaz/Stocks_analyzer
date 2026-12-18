@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import JsonLd, { breadcrumbLd, faqLd } from "@/components/JsonLd";
-import { CheckedNote, DealGrid, Since, StatusPill, sectionLabel, shopName } from "@/components/Sale";
+import { CAPS, CheckedNote, DealGrid, Faq, SectionHead, Since, StatusPill, UpTo, sectionLabel, shopName } from "@/components/Sale";
 import type { BrandPage } from "@/lib/api";
 import { day, fmt } from "@/lib/format";
 import { brandPage, salesNow } from "@/lib/seo";
@@ -24,7 +25,7 @@ function headline(b: BrandPage) {
 /** The answer in a sentence: the description and the first question's answer. */
 function answer(b: BrandPage) {
   const s = b.sale;
-  if (!s) return `We're checking ${b.name}'s shop for the first time. Look again in a few minutes.`;
+  if (!s) return `We've only just started following ${b.name}, and haven't read its shop yet. New brands are read within a few hours.`;
   if (s.status === "sale") return `Yes. ${b.name} has ${fmt(s.on_sale_items, 0)} items reduced, ${Math.round(s.share * 100)}% of its online shop, at up to ${s.max_off}% off. Most reductions are around ${s.typical_off}%.`;
   if (s.status === "few") return `Not a full sale: ${b.name} has marked down only ${fmt(s.on_sale_items, 0)} ${s.on_sale_items === 1 ? "item" : "items"}, at up to ${s.max_off}% off.`;
   return `No. Everything in ${b.name}'s online shop is at full price today.`;
@@ -41,12 +42,35 @@ export async function generateMetadata({ params }: PageProps<"/brands/[slug]">):
   };
 }
 
-export default async function BrandSalePage({ params }: PageProps<"/brands/[slug]">) {
+export default function BrandSalePage({ params }: PageProps<"/brands/[slug]">) {
+  return (
+    <Suspense fallback={<BrandSkeleton />}>
+      <Brand params={params} />
+    </Suspense>
+  );
+}
+
+/** Shaped like the page that is coming. */
+function BrandSkeleton() {
+  const block = "rounded-2xl bg-sand motion-safe:animate-pulse";
+  return (
+    <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr]" role="status" aria-label="Loading">
+      <div className="space-y-6">
+        <div className={`h-4 w-40 ${block}`} />
+        <div className={`h-20 w-2/3 ${block}`} />
+        <div className={`h-24 w-full max-w-xl ${block}`} />
+      </div>
+      <div className={`h-72 ${block}`} />
+    </div>
+  );
+}
+
+async function Brand({ params }: { params: PageProps<"/brands/[slug]">["params"] }) {
   const { slug } = await params;
   const b = await brandPage(slug);
   if (b === undefined) notFound();
   if (b === null) {
-    return <p className="rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600">We couldn&apos;t load this brand just now. Please try again in a minute.</p>;
+    return <p className="rounded-2xl border border-line bg-surface p-8 text-muted">We couldn&apos;t load this brand just now. Please try again in a minute.</p>;
   }
   const s = b.sale;
   const reduced = s && s.status !== "none";
@@ -62,40 +86,53 @@ export default async function BrandSalePage({ params }: PageProps<"/brands/[slug
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-24">
       <JsonLd data={[faqLd(faq), breadcrumbLd([["Sales", "/"], [b.name, `/brands/${b.slug}`]])]} />
-      <nav aria-label="Breadcrumb" className="text-sm text-zinc-500"><Link href="/" className="hover:text-emerald-700">All sales</Link> / {b.name}</nav>
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{b.name} sale</h1>
-          <StatusPill status={s?.status ?? null} />
+      <section className="rise grid items-end gap-12 lg:grid-cols-[1.4fr_1fr]">
+        <div>
+          <nav aria-label="Breadcrumb" className={`${CAPS} text-faint`}>
+            <Link href="/" className="hover:text-ink">All sales</Link> <span aria-hidden className="mx-1.5">/</span> <span className="text-gold">{b.name}</span>
+          </nav>
+          <h1 className="mt-6 font-display text-5xl font-light leading-none tracking-tight sm:text-7xl">{b.name}</h1>
+          <div className="mt-5"><StatusPill status={s?.status ?? null} /></div>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">{answer(b)}</p>
+          {s?.complete === false && <p className="mt-3 max-w-xl text-sm text-faint">From the first {fmt(s.items, 0)} pieces in {b.name}&apos;s shop: it asked us to slow down, so we&apos;ll read the rest next time.</p>}
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <a href={b.url} target="_blank" rel="noopener noreferrer nofollow" className="group inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas transition-colors hover:bg-sale">
+              {reduced ? "Shop the sale" : "Visit the shop"} at {shopName(b.url)} <span aria-hidden className="transition-transform group-hover:translate-x-0.5">↗</span>
+            </a>
+            <CheckedNote checkedAt={b.checked_at} />
+          </div>
         </div>
-        <p className="max-w-2xl text-zinc-700">{answer(b)}</p>
-        {s?.complete === false && <p className="text-sm text-zinc-500">These figures come from the first {fmt(s.items, 0)} items in {b.name}&apos;s shop: it asked us to slow down, so we&apos;ll read the rest next time.</p>}
-        {s?.status === "sale" && b.since && <p className="text-sm text-zinc-600"><Since brand={b} />.</p>}
-        <div className="flex flex-wrap items-center gap-3">
-          <a href={b.url} target="_blank" rel="noopener noreferrer nofollow" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">Shop at {shopName(b.url)} ↗</a>
-        </div>
-        <CheckedNote checkedAt={b.checked_at} />
+
+        {reduced && (
+          <div className="rounded-2xl border border-line bg-surface p-7">
+            <UpTo off={s.max_off} size="xl" />
+            <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-line pt-5 text-sm">
+              <Fact label="Reduced" value={`${fmt(s.on_sale_items, 0)}`} />
+              <Fact label="Of the shop" value={`${Math.round(s.share * 100)}%`} />
+              <Fact label="Typically" value={`${s.typical_off}% off`} />
+            </dl>
+            {s.status === "sale" && b.since && <p className="mt-5 text-xs text-faint"><Since brand={b} /></p>}
+          </div>
+        )}
       </section>
 
       {reduced && (
-        <section aria-labelledby="glance" className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-zinc-200 bg-white p-5">
-            <h2 id="glance" className="font-semibold">How big are the discounts?</h2>
-            <p className="mb-4 text-sm text-zinc-600">Items reduced, by size of discount.</p>
+        <section aria-labelledby="glance" className="grid gap-12 lg:grid-cols-2">
+          <div>
+            <SectionHead id="glance" eyebrow="The spread" title="How deep the cuts go" />
             <Spread buckets={s.buckets} />
           </div>
           {s.sections.length > 0 && (
-            <div className="rounded-xl border border-zinc-200 bg-white p-5">
-              <h2 className="font-semibold">What&apos;s reduced</h2>
-              <p className="mb-4 text-sm text-zinc-600">Items reduced in each part of the shop.</p>
-              <dl className="divide-y divide-zinc-100 text-sm">
+            <div>
+              <SectionHead eyebrow="By department" title="What's reduced" />
+              <dl className="divide-y divide-line border-y border-line">
                 {s.sections.map((x) => (
-                  <div key={x.name} className="flex justify-between gap-3 py-2">
-                    <dt>{sectionLabel(x.name)}</dt>
-                    <dd className="tabular-nums text-zinc-700">{fmt(x.items, 0)} items, up to <b className="font-semibold text-rose-700">{x.max_off}%</b> off</dd>
+                  <div key={x.name} className="flex items-baseline justify-between gap-4 py-4">
+                    <dt className="font-display text-xl">{sectionLabel(x.name)}</dt>
+                    <dd className="text-sm tabular-nums text-muted">{fmt(x.items, 0)} pieces · up to <span className="font-medium text-sale">{x.max_off}%</span></dd>
                   </div>
                 ))}
               </dl>
@@ -105,58 +142,66 @@ export default async function BrandSalePage({ params }: PageProps<"/brands/[slug
       )}
 
       {b.deals.length > 0 && (
-        <section aria-labelledby="best" className="space-y-3">
-          <h2 id="best" className="text-lg font-semibold">Biggest discounts at {b.name}</h2>
-          <DealGrid deals={b.deals} brandName={b.name} />
+        <section aria-labelledby="best">
+          <SectionHead id="best" eyebrow="The deepest cuts" title={<>Best of the {b.name} sale</>}>
+            <Link href="/deals" className="group text-sm font-medium text-ink">
+              Deals from every brand <span aria-hidden className="inline-block transition-transform group-hover:translate-x-1">→</span>
+            </Link>
+          </SectionHead>
+          <DealGrid deals={b.deals.slice(0, 24)} brandName={b.name} />
         </section>
       )}
 
-      <section aria-labelledby="history" className="rounded-xl border border-zinc-200 bg-white p-5">
-        <h2 id="history" className="font-semibold">{b.name}&apos;s sales we&apos;ve seen</h2>
+      <section aria-labelledby="history" className="grid gap-8 md:grid-cols-[1fr_2fr]">
+        <div>
+          <div className={`${CAPS} mb-2 text-gold`}>Sale diary</div>
+          <h2 id="history" className="font-display text-3xl font-normal tracking-tight">{b.name}&apos;s past sales</h2>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">Every sale we&apos;ve seen, from the day it started. The diary grows through the year.</p>
+        </div>
         {b.history.length ? (
-          <ul className="mt-3 divide-y divide-zinc-100 text-sm">
+          <ol className="divide-y divide-line border-y border-line">
             {b.history.map((p) => (
-              <li key={p.started_at} className="flex flex-wrap justify-between gap-2 py-2">
-                <span>{p.first_check ? "Before " : ""}{day(p.started_at)} to {p.ended_at ? day(p.ended_at) : <b className="font-semibold text-rose-700">now</b>}</span>
-                <span className="tabular-nums text-zinc-600">up to {p.max_off}% off</span>
+              <li key={p.started_at} className="flex flex-wrap items-baseline justify-between gap-3 py-4">
+                <span className="text-ink-soft">{p.first_check ? "Before " : ""}{day(p.started_at)} — {p.ended_at ? day(p.ended_at) : <span className="font-medium text-sale">on now</span>}</span>
+                <span className="font-display text-xl tabular-nums text-sale">up to {p.max_off}%</span>
               </li>
             ))}
-          </ul>
+          </ol>
         ) : (
-          <p className="mt-2 text-sm text-zinc-600">None yet. We record every sale from the day it starts, so this list builds up over the year.</p>
+          <p className="border-y border-line py-6 text-muted">No sales recorded yet. We note every one from the day it starts.</p>
         )}
       </section>
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-5">
-        <h2 className="font-semibold">Questions people ask</h2>
-        <div className="mt-3 divide-y divide-zinc-100">
-          {faq.map(([q, a]) => (
-            <details key={q} className="py-3">
-              <summary className="cursor-pointer font-medium marker:text-zinc-400">{q}</summary>
-              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-zinc-700">{a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
+      <Faq faq={faq} />
     </div>
   );
 }
 
-/** How the discounts spread out, as labelled bars: one hue, darker for bigger discounts. */
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className={`${CAPS} text-faint`}>{label}</dt>
+      <dd className="mt-1 tabular-nums text-ink-soft">{value}</dd>
+    </div>
+  );
+}
+
+/** How the discounts spread out, as labelled bars: one crimson, deeper for bigger discounts. */
+const SHADES = ["#efd5d9", "#dfa9b2", "#c97786", "#b44a5d", "#a3233a"];
+
 function Spread({ buckets }: { buckets: { from: number; to: number; items: number }[] }) {
   const most = Math.max(1, ...buckets.map((x) => x.items));
-  const shades = ["bg-rose-200", "bg-rose-300", "bg-rose-400", "bg-rose-500", "bg-rose-600"];
   return (
-    <dl className="space-y-2 text-sm">
+    <dl className="space-y-4">
       {buckets.map((x, i) => {
         const label = x.to >= 100 ? `${x.from}% or more` : `${x.from}–${x.to}%`;
         return (
-          <div key={x.from} className="grid grid-cols-[5.5rem_minmax(0,1fr)_3.5rem] items-center gap-3" title={`${fmt(x.items, 0)} items ${label} off`}>
-            <dt className="text-zinc-600">{label}</dt>
-            <dd className="h-3 rounded-sm bg-zinc-100">
-              <div className={`h-3 rounded-sm ${shades[i]}`} style={{ width: `${(x.items / most) * 100}%` }} />
+          <div key={x.from} className="grid grid-cols-[6.5rem_minmax(0,1fr)_3.5rem] items-center gap-4" title={`${fmt(x.items, 0)} pieces ${label} off`}>
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="h-2 rounded-full bg-sand">
+              <div className="h-2 rounded-full" style={{ width: `${(x.items / most) * 100}%`, background: SHADES[i] }} />
             </dd>
-            <dd className="text-right tabular-nums text-zinc-700">{fmt(x.items, 0)}</dd>
+            <dd className="text-right text-sm tabular-nums text-ink-soft">{fmt(x.items, 0)}</dd>
           </div>
         );
       })}

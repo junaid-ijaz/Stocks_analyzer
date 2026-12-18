@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 /** Share images (WhatsApp, X, Facebook link previews): 1200 x 630, the size they all expect. */
 export const OG_SIZE = { width: 1200, height: 630 };
 
-export const OG_COLORS = { ink: "#18181b", muted: "#71717a", line: "#e4e4e7", page: "#fafafa", brand: "#059669", good: "#047857", bad: "#be123c", warn: "#b45309", neutral: "#52525b" };
+export const OG_COLORS = { ink: "#1c1917", muted: "#736a61", line: "#e7dfd3", page: "#faf7f2", brand: "#1c1917", sale: "#a3233a", gold: "#a8875a" };
 
 /** Geist, the site's own font, in the two weights the images use (SIL Open Font License, see assets/fonts). Read once. */
 let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 600; style: "normal" }[]> | null = null;
@@ -24,14 +24,9 @@ export function OgFrame({ children, note = "Sales in Pakistan, right now" }: { c
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: OG_COLORS.page, padding: "52px 64px 44px", fontFamily: "Geist", color: OG_COLORS.ink }}>
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div style={{ width: 52, height: 52, borderRadius: 12, background: OG_COLORS.brand, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round">
-            <path d="M4 18h16M7.5 18a4.5 4.5 0 0 1 9 0M12 6.5v2.5M6.3 9.8l1.6 1.6M17.7 9.8l-1.6 1.6" />
-          </svg>
-        </div>
         <div style={{ display: "flex", fontSize: 32 }}>
           <span style={{ fontWeight: 600 }}>Fairlight</span>
-          <span style={{ marginLeft: 10, color: OG_COLORS.muted }}>Value</span>
+          <span style={{ marginLeft: 12, color: OG_COLORS.gold, fontSize: 18, letterSpacing: 6, alignSelf: "center" }}>VALUE</span>
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>{children}</div>

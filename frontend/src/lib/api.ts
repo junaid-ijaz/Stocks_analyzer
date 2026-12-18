@@ -2,14 +2,12 @@
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
-export type Section = "women" | "men" | "kids" | "shoes" | "home";
+export type Section = "women" | "men" | "kids";
 
 export const SECTIONS: { key: Section; label: string }[] = [
   { key: "women", label: "Women" },
   { key: "men", label: "Men" },
   { key: "kids", label: "Kids" },
-  { key: "shoes", label: "Shoes" },
-  { key: "home", label: "Home" },
 ];
 
 /** sale: a real sale; few: a handful of markdowns; none: full price. */
@@ -42,11 +40,20 @@ export type Sale = {
   complete?: boolean;
 };
 
+/** Designer and luxury labels, or everyday high-street and online brands. */
+export type BrandKind = "everyday" | "designer";
+
+export const KINDS: { key: BrandKind; label: string }[] = [
+  { key: "everyday", label: "Everyday" },
+  { key: "designer", label: "Designer" },
+];
+
 export type BrandSale = {
   slug: string;
   name: string;
   url: string;
   sections: Section[];
+  kind?: BrandKind;
   checked_at: string | null;
   failing: boolean;
   sale: Sale | null; // null: not read yet
@@ -56,7 +63,10 @@ export type BrandSale = {
 
 export type SalePeriod = { slug: string; started_at: string; ended_at: string | null; max_off: number; first_check: boolean };
 
-export type Sales = { brands: BrandSale[]; checked_at: string | null };
+/** A brand whose shop we can't read for prices: listed with a link only. */
+export type OtherShop = { name: string; url: string };
+
+export type Sales = { brands: BrandSale[]; elsewhere?: OtherShop[]; checked_at: string | null };
 export type BrandPage = BrandSale & { deals: Deal[]; history: SalePeriod[] };
 
 export class ApiError extends Error {

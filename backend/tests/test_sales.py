@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import asyncio
 
 import httpx
@@ -9,7 +10,7 @@ from app.main import app
 from app.sales import summarise
 
 GUL = BY_SLUG["gul-ahmed"]
-BATA = BY_SLUG["bata"]
+CHARCOAL = BY_SLUG["charcoal"]
 
 
 def product(title="Lawn Suit", price="3000", was="5000", available=True, ptype="Women", tags=(), pid=1, handle="lawn-suit"):
@@ -43,11 +44,17 @@ def test_parse_prefers_variants_in_stock():
 
 def test_sections():
     assert shopify.section_of(product(title="Toddler Girl Shorts", ptype="Salt"), GUL) == "kids"
-    assert shopify.section_of(product(title="Printed Bed Sheet", ptype="Ideas Home"), GUL) == "home"
     assert shopify.section_of(product(title="Kurta", ptype="Men"), GUL) == "men"
     assert shopify.section_of(product(title="Kurta", ptype="Women"), GUL) == "women"  # "women" doesn't count as "men"
-    assert shopify.section_of(product(title="Northstar Runner", ptype="Northstar"), BATA) == "shoes"  # only sells shoes
+    assert shopify.section_of(product(title="Polo Shirt", ptype="Tops"), CHARCOAL) == "men"  # only dresses men
 
+
+def test_clothes_only():
+    assert shopify.parse(product(title="Printed Bed Sheet", ptype="Ideas Home"), GUL) is None
+    assert shopify.parse(product(title="Oud Eau de Parfum", ptype="Fragrances"), GUL) is None
+    assert shopify.parse(product(title="Girls Sandals", ptype="Footwear"), GUL) is None
+    assert shopify.parse(product(title="Embroidered Kurta", ptype="Women", tags=("matching bag",)), GUL) is not None
+    assert shopify.parse(product(title="Jogger Trousers", ptype="Men"), GUL) is not None
 
 def items(n, off, total):
     return [{"id": i, "title": f"x{i}", "url": "", "image": None, "section": "women", "price": 1000.0, "was": 1000 / (1 - off) if i < n else None,
@@ -117,9 +124,9 @@ def test_check_saves_and_api_serves(monkeypatch):
 
 
 def test_failure_keeps_last_sale():
-    db.save_summary("bata", {"status": "sale", "max_off": 50, "deals": []}, "2026-12-01T00:00:00+00:00")
-    db.save_failure("bata", "ConnectError: down", "2026-12-01T06:00:00+00:00")
-    s = db.statuses()["bata"]
+    db.save_summary("charcoal", {"status": "sale", "max_off": 50, "deals": []}, "2026-12-01T00:00:00+00:00")
+    db.save_failure("charcoal", "ConnectError: down", "2026-12-01T06:00:00+00:00")
+    s = db.statuses()["charcoal"]
     assert s["summary"]["max_off"] == 50 and s["error"] and s["checked_at"] == "2026-12-01T00:00:00+00:00"
 
 
@@ -156,3 +163,16 @@ def test_keeps_pages_read_when_told_to_stop(monkeypatch):
             return await shopify.products(client, GUL)
     found, complete = asyncio.run(run())
     assert len(found) == 1 and not complete
+
+
+def test_clean_title():
+    assert shopify.clean_title("BLUE JAMAWAR TROUSERS | JJLT-S-JPWT-23-576") == "Blue Jamawar Trousers"
+    assert shopify.clean_title("PINK LAWN TROUSERS | JJLT-S-24-365") == "Pink Lawn Trousers"
+    assert shopify.clean_title("Junior Girl Pink Printed Trouser") == "Junior Girl Pink Printed Trouser"  # already fine
+
+
+def test_queue_puts_unread_brands_first():
+    now = datetime(2026, 12, 18, 12, tzinfo=timezone.utc)
+    tried = {"gul-ahmed": "2026-12-18T00:00:00+00:00", "limelight": "2026-12-18T11:00:00+00:00"}  # limelight: not due
+    q = [b.slug for b in collector.queue(tried, now)]
+    assert "limelight" not in q and q[-1] == "gul-ahmed" and q[0] != "gul-ahmed"

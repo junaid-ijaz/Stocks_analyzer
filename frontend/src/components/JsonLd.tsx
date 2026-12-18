@@ -11,21 +11,6 @@ export default function JsonLd({ data }: { data: object | object[] }) {
 
 const abs = (path: string) => (path.startsWith("http") ? path : `${SITE_URL}${path}`);
 
-/** A free calculator or planner that runs in the browser. */
-export function toolLd(name: string, path: string, description: string) {
-  return {
-    "@type": "WebApplication",
-    name,
-    url: abs(path),
-    description,
-    applicationCategory: "FinanceApplication",
-    operatingSystem: "Any",
-    isAccessibleForFree: true,
-    inLanguage: "en-PK",
-    offers: { "@type": "Offer", price: 0, priceCurrency: "PKR" },
-  };
-}
-
 /** Questions and answers shown on the page, word for word. */
 export function faqLd(faq: [string, string][]) {
   return {

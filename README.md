@@ -3,7 +3,7 @@
 fairlightvalue.com: which brands in Pakistan are on sale right now, how big the discounts really are, and the best deals.
 
 - **Sales right now** (`/`): every brand we follow, those on sale first, with the biggest discount, the typical discount,
-  how much of the shop is reduced and when the sale started. Filter by women, men, kids, shoes or home.
+  how much of the shop is reduced and when the sale started. Filter by women, men or kids. Clothing only.
 - **Best deals** (`/deals`): the biggest discounts on items in stock across every brand, linking to the brand's own shop.
 - **Brand pages** (`/brands/<slug>`): one brand's sale, how its discounts spread out, its best deals and every sale we've
   seen it hold. Made for searches like "Gul Ahmed sale".
