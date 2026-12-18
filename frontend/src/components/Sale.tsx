@@ -123,13 +123,13 @@ export function BrandTile({ brand: b }: { brand: BrandSale }) {
   );
 }
 
-/** A brand we can only point to: its shop opens in a new tab. */
-export function ShopTile({ name, url }: { name: string; url: string }) {
+/** A brand we can only point to: its page says so, with a link to its shop and the sales on instead. */
+export function ShopTile({ name, url, slug }: { name: string; url: string; slug: string }) {
   return (
     <Tile
       muted
-      name={<a href={url} target="_blank" rel="noopener noreferrer nofollow" className="after:absolute after:inset-0 after:rounded-2xl">{name}</a>}
-      foot={<><span className="truncate text-sm text-muted">{shopName(url)}</span><span aria-hidden className="text-faint transition-colors group-hover:text-ink">↗</span></>}
+      name={<Link href={`/brands/${slug}`} className="after:absolute after:inset-0 after:rounded-2xl">{name}</Link>}
+      foot={<><span className="truncate text-sm text-muted">{shopName(url)}</span><span aria-hidden className="text-faint transition-colors group-hover:text-ink">→</span></>}
     />
   );
 }

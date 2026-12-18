@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation";
 export const NAV = [
   { href: "/", label: "On sale now" },
   { href: "/deals", label: "Best deals" },
+  { href: "/brands", label: "Brands" },
 ];
 
-const current = (path: string, href: string) => (href === "/" ? path === "/" || path.startsWith("/brands/") : path.startsWith(href));
+const current = (path: string, href: string) => (href === "/" ? path === "/" || path.startsWith("/sale/") : href === "/brands" ? path.startsWith("/brands") : path.startsWith(href));
 
 /** The header's links, with the page you're on underlined. */
 export default function NavLinks() {

@@ -104,7 +104,7 @@ export default function SaleBoard({ brands, elsewhere = [] }: { brands: BrandSal
             Their shops don&apos;t list prices in a way we can read, so we can&apos;t tell you whether they&apos;re on sale. Visit them directly.
           </p>
           <ul className={TILES}>
-            {others.map((e) => <li key={e.url} className="min-w-0"><ShopTile name={e.name} url={e.url} /></li>)}
+            {others.map((e) => <li key={e.url} className="min-w-0"><ShopTile name={e.name} url={e.url} slug={e.slug} /></li>)}
           </ul>
         </section>
       )}

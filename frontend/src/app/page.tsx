@@ -5,12 +5,18 @@ import { CAPS, CheckedNote, DealGrid, Faq, SectionHead } from "@/components/Sale
 import SaleBoard from "@/components/SaleBoard";
 import { day, fmt } from "@/lib/format";
 import { SITE_URL, bestDeals, salesNow } from "@/lib/seo";
+import { season } from "@/lib/topics";
 
-export const metadata: Metadata = {
-  title: { absolute: "Sales in Pakistan right now: which brands are on sale · Fairlight Value" },
-  description: "Which clothing brands in Pakistan are on sale today, how big the discounts really are and the best deals, from Gul Ahmed, Sana Safinaz, Limelight, Outfitters, Baroque and dozens more. Checked every few hours.",
-  alternates: { canonical: "/" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const sales = await salesNow();
+  const onSale = (sales?.brands ?? []).filter((b) => b.sale?.status === "sale");
+  const when = season(sales?.checked_at);
+  return {
+    title: { absolute: `${when ? `${when} in Pakistan` : "Sales in Pakistan"}: brands on sale now · Fairlight Value` },
+    description: `${onSale.length ? `${onSale.length} brands on sale now, up to ${Math.max(...onSale.map((b) => b.sale!.max_off))}% off: ` : ""}which clothing brands in Pakistan are on sale today, how big the discounts really are and the best deals, from Gul Ahmed, J., Sana Safinaz, Limelight, Outfitters and ${sales ? sales.brands.length - 5 : "dozens of"} more brands. Checked every few hours.`,
+    alternates: { canonical: "/" },
+  };
+}
 
 export default async function Home() {
   const [sales, deals] = await Promise.all([salesNow(), bestDeals(3, 12)]);
@@ -53,7 +59,7 @@ export default async function Home() {
 
       <section className="rise grid items-end gap-12 lg:grid-cols-[1.35fr_1fr]">
         <div>
-          <div className={`${CAPS} text-gold`}>The sales edit{sales?.checked_at ? ` · ${day(sales.checked_at)}` : ""}</div>
+          <div className={`${CAPS} text-gold`}>{season(sales?.checked_at) ?? "The sales edit"}{sales?.checked_at ? ` · ${day(sales.checked_at)}` : ""}</div>
           <h1 className="mt-5 font-display text-5xl font-light leading-[1.02] tracking-tight text-balance sm:text-6xl lg:text-7xl">
             Which brands are on sale <em className="font-normal text-sale">right now</em>?
           </h1>

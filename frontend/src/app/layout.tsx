@@ -8,6 +8,7 @@ import MobileNav from "@/components/MobileNav";
 import NavLinks from "@/components/NavLinks";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/seo";
+import { TOPICS } from "@/lib/topics";
 import ScrollToTop from "@/components/ScrollToTop";
 import "./globals.css";
 
@@ -71,10 +72,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 few hours and show you the real discounts, not the banner.
               </p>
             </div>
-            <nav aria-label="Footer" className="flex flex-col gap-3 text-sm md:items-end">
-              <Link href="/" className="hover:text-canvas">On sale now</Link>
-              <Link href="/deals" className="hover:text-canvas">Best deals</Link>
-              <Link href="/privacy" className="hover:text-canvas">Privacy</Link>
+            <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-3 text-sm md:justify-self-end">
+              <div className="flex flex-col gap-3">
+                <Link href="/" className="hover:text-canvas">On sale now</Link>
+                <Link href="/deals" className="hover:text-canvas">Best deals</Link>
+                <Link href="/brands" className="hover:text-canvas">All brands A–Z</Link>
+                <Link href="/privacy" className="hover:text-canvas">Privacy</Link>
+              </div>
+              <div className="flex flex-col gap-3">
+                {TOPICS.map((t) => <Link key={t.key} href={`/sale/${t.key}`} className="hover:text-canvas">{t.label}</Link>)}
+              </div>
             </nav>
           </div>
           <div className="border-t border-canvas/10">

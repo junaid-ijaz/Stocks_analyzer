@@ -64,7 +64,7 @@ export type BrandSale = {
 export type SalePeriod = { slug: string; started_at: string; ended_at: string | null; max_off: number; first_check: boolean };
 
 /** A brand whose shop we can't read for prices: listed with a link only. */
-export type OtherShop = { name: string; url: string };
+export type OtherShop = { slug: string; name: string; url: string };
 
 export type Sales = { brands: BrandSale[]; elsewhere?: OtherShop[]; checked_at: string | null };
 export type BrandPage = BrandSale & { deals: Deal[]; history: SalePeriod[] };

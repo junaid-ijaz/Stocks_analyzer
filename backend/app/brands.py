@@ -5,6 +5,7 @@ addresses, so never change one."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 SECTIONS = ("women", "men", "kids")
@@ -164,6 +165,11 @@ class Elsewhere:
     @property
     def url(self) -> str:
         return f"https://{self.domain}"
+
+    @property
+    def slug(self) -> str:
+        """Its page address, like a followed brand's: "Cotton & Cotton" is cotton-cotton."""
+        return re.sub(r"[^a-z0-9]+", "-", self.name.lower()).strip("-")
 
 
 # Shops that don't list their products in a form we can read, list nothing yet, or price in dollars.

@@ -6,22 +6,45 @@ import AlertButton from "@/components/AlertButton";
 import BrandAlert from "@/components/BrandAlert";
 import JsonLd, { breadcrumbLd, faqLd } from "@/components/JsonLd";
 import { CAPS, CheckedNote, DealGrid, Faq, SectionHead, Since, StatusPill, UpTo, sectionLabel, shopName } from "@/components/Sale";
-import type { BrandPage } from "@/lib/api";
+import type { BrandPage, BrandSale, OtherShop } from "@/lib/api";
 import { day, fmt } from "@/lib/format";
-import { brandPage, salesNow } from "@/lib/seo";
+import { SITE_URL, brandPage, salesNow } from "@/lib/seo";
 
 /** One page per brand: "Gul Ahmed sale" is what people search for. */
 
 export async function generateStaticParams() {
   const sales = await salesNow();
-  return sales?.brands.length ? sales.brands.map((b) => ({ slug: b.slug })) : [{ slug: "gul-ahmed" }];
+  const slugs = [...(sales?.brands ?? []), ...(sales?.elsewhere ?? [])].map((b) => ({ slug: b.slug }));
+  return slugs.length ? slugs : [{ slug: "gul-ahmed" }];
 }
 
+/** "December 2026": people search "Gul Ahmed sale 2026", and a dated title shows the page is current. */
+function month(iso: string | null) {
+  return iso ? new Date(iso).toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "Asia/Karachi" }) : "";
+}
+
+/** The page title: "<brand> sale", what people type, then the answer. */
 function headline(b: BrandPage) {
   const s = b.sale;
-  if (s?.status === "sale") return `${b.name} sale: up to ${s.max_off}% off right now`;
-  if (s?.status === "few") return `${b.name}: a few markdowns, up to ${s.max_off}% off`;
-  return `Is ${b.name} on sale? Not right now`;
+  const when = month(b.checked_at);
+  if (s?.status === "sale") return `${b.name} sale ${when}: up to ${s.max_off}% off right now`;
+  if (s?.status === "few") return `${b.name} sale ${when}: a few pieces up to ${s.max_off}% off`;
+  if (s) return `${b.name} sale ${when}: is it on? Not right now`;
+  return `${b.name} sale: is it on right now?`;
+}
+
+/** A link-only brand from the list, by its page address. */
+async function otherShop(slug: string): Promise<OtherShop | undefined> {
+  return (await salesNow())?.elsewhere?.find((e) => e.slug === slug);
+}
+
+/** Sales like this brand's: others on sale that dress the same people, the same kind first. */
+function similar(b: { slug: string; sections?: string[]; kind?: string }, brands: BrandSale[], n = 6): BrandSale[] {
+  const sections = b.sections ?? ["women"];
+  return brands
+    .filter((x) => x.slug !== b.slug && x.sale?.status === "sale" && x.sections.some((y) => sections.includes(y)))
+    .sort((x, y) => Number(y.kind === b.kind) - Number(x.kind === b.kind) || (y.sale!.max_off - x.sale!.max_off))
+    .slice(0, n);
 }
 
 /** The answer in a sentence: the description and the first question's answer. */
@@ -34,13 +57,23 @@ function answer(b: BrandPage) {
 }
 
 export async function generateMetadata({ params }: PageProps<"/brands/[slug]">): Promise<Metadata> {
-  const b = await brandPage((await params).slug);
-  if (b === undefined) return { title: "Brand not found", robots: { index: false } };
+  const { slug } = await params;
+  const b = await brandPage(slug);
+  if (b === undefined) {
+    const o = await otherShop(slug);
+    if (!o) return { title: "Brand not found", robots: { index: false } };
+    return {
+      title: `${o.name} sale: is it on right now?`,
+      description: `Looking for the ${o.name} sale? ${o.name}'s shop doesn't share its prices with us, so check ${shopName(o.url)}, and see the Pakistani brands with a sale on right now.`,
+      alternates: { canonical: `/brands/${o.slug}` },
+    };
+  }
   if (b === null) return {};
   return {
     title: headline(b),
     description: `${answer(b)} See the best deals and ${b.name}'s past sales. Checked every few hours.`,
     alternates: { canonical: `/brands/${b.slug}` },
+    openGraph: { title: headline(b), url: `/brands/${b.slug}` },
   };
 }
 
@@ -69,8 +102,12 @@ function BrandSkeleton() {
 
 async function Brand({ params }: { params: PageProps<"/brands/[slug]">["params"] }) {
   const { slug } = await params;
-  const b = await brandPage(slug);
-  if (b === undefined) notFound();
+  const [b, sales] = await Promise.all([brandPage(slug), salesNow()]);
+  if (b === undefined) {
+    const o = sales?.elsewhere?.find((e) => e.slug === slug);
+    if (!o) notFound();
+    return <OtherShopPage shop={o} brands={sales?.brands ?? []} />;
+  }
   if (b === null) {
     return <p className="rounded-2xl border border-line bg-surface p-8 text-muted">We couldn&apos;t load this brand just now. Please try again in a minute.</p>;
   }
@@ -89,14 +126,25 @@ async function Brand({ params }: { params: PageProps<"/brands/[slug]">["params"]
 
   return (
     <div className="space-y-24">
-      <JsonLd data={[faqLd(faq), breadcrumbLd([["Sales", "/"], [b.name, `/brands/${b.slug}`]])]} />
+      <JsonLd data={[
+        faqLd(faq),
+        breadcrumbLd([["Sales", "/"], ["Brands", "/brands"], [b.name, `/brands/${b.slug}`]]),
+        {
+          "@type": "WebPage", name: headline(b), url: `${SITE_URL}/brands/${b.slug}`,
+          ...(b.checked_at ? { dateModified: b.checked_at } : {}),
+          about: { "@type": "Brand", name: b.name, url: b.url },
+        },
+      ]} />
 
       <section className="rise grid items-end gap-12 lg:grid-cols-[1.4fr_1fr]">
         <div>
           <nav aria-label="Breadcrumb" className={`${CAPS} text-faint`}>
-            <Link href="/" className="hover:text-ink">All sales</Link> <span aria-hidden className="mx-1.5">/</span> <span className="text-gold">{b.name}</span>
+            <Link href="/" className="hover:text-ink">All sales</Link> <span aria-hidden className="mx-1.5">/</span>
+            <Link href="/brands" className="hover:text-ink">Brands</Link> <span aria-hidden className="mx-1.5">/</span> <span className="text-gold">{b.name}</span>
           </nav>
-          <h1 className="mt-6 font-display text-5xl font-light leading-none tracking-tight sm:text-7xl">{b.name}</h1>
+          <h1 className="mt-6 font-display text-5xl font-light leading-none tracking-tight sm:text-7xl">
+            {b.name} <em className="font-normal text-sale">sale</em>
+          </h1>
           <div className="mt-5"><StatusPill status={s?.status ?? null} /></div>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">{answer(b)}</p>
           {s?.complete === false && <p className="mt-3 max-w-xl text-sm text-faint">From the first {fmt(s.items, 0)} pieces in {b.name}&apos;s shop: it asked us to slow down, so we&apos;ll read the rest next time.</p>}
@@ -178,6 +226,78 @@ async function Brand({ params }: { params: PageProps<"/brands/[slug]">["params"]
         )}
       </section>
 
+      <Similar brands={similar(b, sales?.brands ?? [])} name={b.name} />
+
+      <Faq faq={faq} />
+    </div>
+  );
+}
+
+/** Links to sales like this one: for people, and so every brand page is a step from another. */
+function Similar({ brands, name }: { brands: BrandSale[]; name: string }) {
+  if (!brands.length) return null;
+  return (
+    <section aria-labelledby="similar">
+      <SectionHead id="similar" eyebrow="More sales like this" title={<>If you like {name}</>}>
+        <Link href="/brands" className="text-sm font-medium underline decoration-gold underline-offset-4">All brands A–Z →</Link>
+      </SectionHead>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {brands.map((x) => (
+          <li key={x.slug}>
+            <Link href={`/brands/${x.slug}`} className="group flex h-full flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-ink/40">
+              <span className="font-display text-xl leading-tight tracking-tight group-hover:text-sale">{x.name} sale</span>
+              <span className="text-sm text-sale">Up to {x.sale!.max_off}% off</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * A brand whose shop doesn't share its prices with us: we say so plainly, link to the shop, and show
+ * the sales we can see, so someone searching "<brand> sale" still finds what they came for.
+ */
+function OtherShopPage({ shop, brands }: { shop: OtherShop; brands: BrandSale[] }) {
+  const near = similar({ slug: shop.slug, sections: ["women", "men", "kids"] }, brands, 12);
+  const faq: [string, string][] = [
+    [`Is ${shop.name} on sale right now?`, `We can't tell automatically: ${shop.name}'s online shop doesn't share its prices in a form we can read. Check ${shopName(shop.url)} for its current sale.`],
+    [`Which brands are on sale instead?`, near.length ? `${near.slice(0, 6).map((x) => `${x.name} (up to ${x.sale!.max_off}% off)`).join(", ")}, and more on this page.` : "None of the brands we follow has a sale on right now."],
+  ];
+  return (
+    <div className="space-y-20">
+      <JsonLd data={[faqLd(faq), breadcrumbLd([["Sales", "/"], ["Brands", "/brands"], [shop.name, `/brands/${shop.slug}`]])]} />
+      <section className="rise max-w-3xl">
+        <nav aria-label="Breadcrumb" className={`${CAPS} text-faint`}>
+          <Link href="/" className="hover:text-ink">All sales</Link> <span aria-hidden className="mx-1.5">/</span>
+          <Link href="/brands" className="hover:text-ink">Brands</Link> <span aria-hidden className="mx-1.5">/</span> <span className="text-gold">{shop.name}</span>
+        </nav>
+        <h1 className="mt-6 font-display text-5xl font-light leading-none tracking-tight sm:text-7xl">{shop.name} <em className="font-normal text-sale">sale</em></h1>
+        <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
+          {shop.name}&apos;s online shop doesn&apos;t share its prices in a way we can read, so we can&apos;t tell you whether it has a sale on. Its own shop will.
+        </p>
+        <a href={shop.url} target="_blank" rel="noopener noreferrer nofollow" className="group mt-8 inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas transition-colors hover:bg-sale">
+          Visit {shopName(shop.url)} <span aria-hidden className="transition-transform group-hover:translate-x-0.5">↗</span>
+        </a>
+      </section>
+      {near.length > 0 && (
+        <section aria-labelledby="on-sale-instead">
+          <SectionHead id="on-sale-instead" eyebrow="On sale right now" title="Brands with a sale on today">
+            <Link href="/" className="text-sm font-medium underline decoration-gold underline-offset-4">Every sale →</Link>
+          </SectionHead>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {near.map((x) => (
+              <li key={x.slug}>
+                <Link href={`/brands/${x.slug}`} className="group flex h-full flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-ink/40">
+                  <span className="font-display text-xl leading-tight tracking-tight group-hover:text-sale">{x.name} sale</span>
+                  <span className="text-sm text-sale">Up to {x.sale!.max_off}% off · {fmt(x.sale!.on_sale_items, 0)} pieces</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <Faq faq={faq} />
     </div>
   );

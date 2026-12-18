@@ -69,7 +69,7 @@ async def sales(response: Response):
     views = ordered([brand_view(b, saved.get(b.slug), since.get(b.slug)) for b in BRANDS])
     checked = [v["checked_at"] for v in views if v["checked_at"]]
     response.headers["Cache-Control"] = "public, max-age=300"
-    elsewhere = [{"name": e.name, "url": e.url} for e in ELSEWHERE]
+    elsewhere = [{"slug": e.slug, "name": e.name, "url": e.url} for e in ELSEWHERE]
     return {"brands": views, "elsewhere": elsewhere, "checked_at": max(checked) if checked else None}
 
 

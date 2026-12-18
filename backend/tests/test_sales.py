@@ -176,3 +176,10 @@ def test_queue_puts_unread_brands_first():
     tried = {"gul-ahmed": "2026-12-18T00:00:00+00:00", "limelight": "2026-12-18T11:00:00+00:00"}  # limelight: not due
     q = [b.slug for b in collector.queue(tried, now)]
     assert "limelight" not in q and q[-1] == "gul-ahmed" and q[0] != "gul-ahmed"
+
+
+def test_link_only_brands_have_their_own_page_addresses():
+    from app.brands import ELSEWHERE
+    slugs = [e.slug for e in ELSEWHERE]
+    assert "khaadi" in slugs and "cotton-cotton" in slugs
+    assert len(set(slugs)) == len(slugs) and not set(slugs) & set(BY_SLUG)
