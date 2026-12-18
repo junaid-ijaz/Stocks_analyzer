@@ -39,6 +39,7 @@ export default function PrivacyPage() {
 
       <Part title="Without an account">
         <p>Browsing sales and deals needs no account, and we don&apos;t ask for your name or email. We count visits with Google Analytics, as described below.</p>
+        <p>If you suggest a brand for us to add, we keep only the brand name and web address you type, and how many people asked for it: nothing about you.</p>
       </Part>
 
       <Part title="When you sign in">

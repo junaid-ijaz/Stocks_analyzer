@@ -74,3 +74,19 @@ export async function stopAlert(token: string): Promise<{ brand?: string; error?
     return { error: "We couldn't reach the server. Please try again." };
   }
 }
+
+export type Suggested = { status?: "added" | "listed"; slug?: string; name?: string; error?: string };
+
+/** Someone couldn't find a brand: pass its name and site on, for us to check by hand. `website` is the field
+ *  people never see; only bots fill it in. */
+export async function suggestBrand(name: string, url: string, website = ""): Promise<Suggested> {
+  try {
+    const res = await fetch(`${API_URL}/api/suggestions`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, url, website }), cache: "no-store",
+    });
+    if (!res.ok) return failure(res, "We couldn't send that just now. Please try again.");
+    return await res.json();
+  } catch {
+    return { error: "We couldn't reach the server. Please try again in a minute." };
+  }
+}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { KINDS, SECTIONS, type BrandKind, type BrandSale, type OtherShop, type Section } from "@/lib/api";
 import { DISCOUNTS, FilterBar, FilterSearch, FilterSelect, type Discount } from "./Filters";
 import { BrandCard, BrandTile, Chip, SectionHead, ShopTile } from "./Sale";
+import SuggestBrand from "./SuggestBrand";
 
 /** Letters only, for matching "j." to "J." and "gul ahmed" to "Gul Ahmed". */
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -95,6 +96,9 @@ export default function SaleBoard({ brands, elsewhere = [], cities = [] }: { bra
         </p>
       )}
 
+      {/* A search that finds nothing at all: the way to ask for the brand comes first. */}
+      {q && saleNow.length + rest.length + others.length === 0 && <SuggestBrand name={query.trim()} />}
+
       <section aria-labelledby="on-sale">
         <SectionHead id="on-sale" eyebrow={scope ? `${scope}, on sale now` : "On sale now"}
           title={saleNow.length ? <>{saleNow.length} {saleNow.length === 1 ? "brand" : "brands"} with a sale on</> : "No sales match"} />
@@ -133,6 +137,7 @@ export default function SaleBoard({ brands, elsewhere = [], cities = [] }: { bra
           </ul>
         </section>
       )}
+      {q && saleNow.length + rest.length + others.length > 0 && <SuggestBrand name={query.trim()} />}
     </div>
   );
 }

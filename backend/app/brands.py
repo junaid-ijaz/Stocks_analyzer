@@ -140,6 +140,7 @@ BRANDS: tuple[Brand, ...] = (
     Brand("oxford", "Oxford", "oxford.com.pk", (M,)),
     Brand("hang-ten", "Hang Ten", "hangten.com.pk", (M, W)),
     Brand("mendeez", "Mendeez", "mendeez.com", (M,)),
+    Brand("ivar", "Ivar", "ivarclothing.com", (M,)),
 )
 
 # Designer and luxury labels: the rest are everyday high-street and online brands.

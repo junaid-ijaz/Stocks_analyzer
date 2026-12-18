@@ -1130,6 +1130,16 @@
     "Karachi"
    ],
    "source": "https://mendeez.com/pages/store-locator"
+  },
+  "ivar": {
+   "shops": true,
+   "cities": [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Faisalabad"
+   ],
+   "source": "https://ivarclothing.com/pages/store-locator"
   }
  }
 }

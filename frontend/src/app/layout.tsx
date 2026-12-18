@@ -11,6 +11,7 @@ import { SITE_URL } from "@/lib/seo";
 import { TOPICS } from "@/lib/topics";
 import ScrollToTop from "@/components/ScrollToTop";
 import "./globals.css";
+import SuggestBrand from "@/components/SuggestBrand";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/" className="hover:text-canvas">On sale now</Link>
                 <Link href="/deals" className="hover:text-canvas">Best deals</Link>
                 <Link href="/brands" className="hover:text-canvas">All brands A–Z</Link>
+                <SuggestBrand variant="link" />
                 <Link href="/privacy" className="hover:text-canvas">Privacy</Link>
               </div>
               <div className="flex flex-col gap-3">

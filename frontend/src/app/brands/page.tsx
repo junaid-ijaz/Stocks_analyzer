@@ -3,6 +3,7 @@ import Link from "next/link";
 import JsonLd, { breadcrumbLd } from "@/components/JsonLd";
 import { CAPS, CheckedNote } from "@/components/Sale";
 import { SITE_URL, salesNow } from "@/lib/seo";
+import SuggestBrand from "@/components/SuggestBrand";
 
 export const metadata: Metadata = {
   title: "All clothing brands in Pakistan A–Z: which are on sale",
@@ -71,6 +72,8 @@ export default async function BrandsPage() {
           </section>
         ))}
       </div>
+
+      <SuggestBrand />
     </div>
   );
 }

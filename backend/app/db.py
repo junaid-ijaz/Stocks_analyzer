@@ -72,6 +72,15 @@ CREATE TABLE IF NOT EXISTS outbox (       -- emails waiting to go, and those gon
     tries INTEGER NOT NULL DEFAULT 0,
     error TEXT
 );
+CREATE TABLE IF NOT EXISTS brand_suggestions (  -- brands people asked us to add; nothing about who asked
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    url TEXT NOT NULL,
+    key TEXT NOT NULL UNIQUE,             -- its site without "www.", so the same shop is counted once
+    count INTEGER NOT NULL DEFAULT 1,     -- how many times it's been suggested
+    first_at TEXT NOT NULL,
+    last_at TEXT NOT NULL
+);
 """
 
 

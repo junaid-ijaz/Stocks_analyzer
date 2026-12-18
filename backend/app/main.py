@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from . import alerts, auth, collector, db, mailer, stores
+from . import alerts, auth, collector, db, mailer, stores, suggestions
 from .shopify import clean_title
 from .brands import BRANDS, BY_SLUG, ELSEWHERE, Brand
 
@@ -169,6 +169,25 @@ async def put_alert(slug: str, body: AlertIn, user: dict[str, Any] = Depends(sig
 async def delete_alert(slug: str, user: dict[str, Any] = Depends(signed_in)):
     alerts.remove_alert(user["id"], slug)
     return {"alerts": alerts.user_alerts(user["id"])}
+
+
+class SuggestionIn(BaseModel):
+    name: str = ""
+    url: str = ""
+    website: str = ""  # a field people never see: only bots fill it in
+
+
+@app.post("/api/suggestions")
+async def suggest_brand(body: SuggestionIn):
+    """Someone couldn't find a brand: note its name and site for us to check by hand."""
+    if body.website:
+        return {"status": "added"}  # a bot: say thanks, keep nothing
+    try:
+        return suggestions.suggest(body.name, body.url)
+    except suggestions.Unclear as exc:
+        raise HTTPException(422, str(exc))
+    except suggestions.TooMany:
+        raise HTTPException(429, "We've had a lot of suggestions this hour. Please try again later.")
 
 
 class StopIn(BaseModel):
