@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/ConsentBanner";
 import { CAPS } from "@/components/Sale";
+import { ADS_ON } from "@/lib/consent";
+import { PRIVACY_EMAIL as CONTACT_EMAIL } from "@/lib/site";
 
-/** Where people write about their data. Make sure someone reads this inbox. */
-const CONTACT_EMAIL = "privacy@fairlightvalue.com";
-const UPDATED = "18 December 2026";
+const UPDATED = "19 December 2026";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "What Fairlight Value collects when you sign in and follow brands for sale alerts, why, who sees it, and how to delete it.",
+  description: "What Fairlight Value collects, the cookies it uses for visits and ads, your choices, and how to delete your data.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -28,7 +29,7 @@ export default function PrivacyPage() {
         <div className={`${CAPS} text-gold`}>Privacy</div>
         <h1 className="mt-5 font-display text-5xl font-light leading-[1.05] tracking-tight sm:text-6xl">Your data, <em className="font-normal text-sale">plainly</em></h1>
         <p className="mt-5 text-lg leading-relaxed text-muted">
-          You can use Fairlight Value without telling us anything about yourself. If you sign in for sale alerts, here is exactly what we keep, why, and how to delete it.
+          You can use Fairlight Value without telling us anything about yourself. Here is exactly what we keep, the cookies we use, and the choices you have.
         </p>
         <p className="mt-4 text-sm text-faint">Last updated {UPDATED}</p>
       </header>
@@ -38,7 +39,7 @@ export default function PrivacyPage() {
       </Part>
 
       <Part title="Without an account">
-        <p>Browsing sales and deals needs no account, and we don&apos;t ask for your name or email. We count visits with Google Analytics, as described below.</p>
+        <p>Browsing sales and deals needs no account, and we don&apos;t ask for your name or email. We count visits with Google Analytics{ADS_ON ? <>, and show ads from Google</> : null}, as described below. In Europe and the UK, we ask first.</p>
         <p>If you suggest a brand for us to add, we keep only the brand name and web address you type, and how many people asked for it: nothing about you.</p>
       </Part>
 
@@ -58,12 +59,12 @@ export default function PrivacyPage() {
           <li>To sign you in and keep you signed in.</li>
           <li>To email you when a brand you follow has a sale on, with its best deals. Each email has a link to stop that alert.</li>
         </ul>
-        <p>That&apos;s all. We don&apos;t send newsletters or marketing emails, we don&apos;t show ads, and we don&apos;t sell, rent or trade your information. We use the information Google shares with us only for the purposes above.</p>
+        <p>That&apos;s all. We don&apos;t send newsletters or marketing emails, we never use your email or alerts for ads, and we don&apos;t sell, rent or trade your information. We use the information Google shares with us when you sign in only for the purposes above.</p>
       </Part>
 
       <Part title="Who else sees it">
         <ul>
-          <li><strong>Google</strong>, which runs sign-in and Google Analytics. Google&apos;s use of data is covered by the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.</li>
+          <li><strong>Google</strong>, which runs {ADS_ON ? "sign-in, Google Analytics and our ads (Google AdSense)" : "sign-in and Google Analytics"}. Google&apos;s use of data is covered by the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>, and <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses information from sites that use its services</a> explains what it does with what it sees here.</li>
           <li><strong>Our email delivery service</strong>, which receives your email address and the alert&apos;s content in order to deliver it.</li>
           <li><strong>Amazon Web Services</strong>, where our servers and database run.</li>
         </ul>
@@ -71,14 +72,28 @@ export default function PrivacyPage() {
       </Part>
 
       <Part title="Counting visits">
-        <p>We use Google Analytics to see how many people visit and which pages they read. It records things like the pages you view, your browser and device, and your approximate location, and sets cookies to tell visits apart. We have switched off Google&apos;s advertising features, and we never send it your name, email or alerts.</p>
-        <p>You can block it with your browser&apos;s privacy settings or Google&apos;s <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">opt-out add-on</a>. The site works the same either way.</p>
+        <p>We use Google Analytics to see how many people visit and which pages they read. It records things like the pages you view, your browser and device, and your approximate location, and sets cookies to tell visits apart. Its advertising features are switched off, and we never send it your name, email or alerts.</p>
+        <p>In Europe and the UK, it runs only if you say yes when we ask. Anywhere, you can turn it off in <CookieSettingsLink inText />, with your browser&apos;s privacy settings, or with Google&apos;s <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">opt-out add-on</a>. The site works the same either way.</p>
       </Part>
+
+      {ADS_ON && (
+        <Part title="Ads">
+          <p>To keep the site free, we show ads from <strong>Google AdSense</strong>. Ads never change which brands we list or how we rank them.</p>
+          <ul>
+            <li>Third-party vendors, including Google, use cookies to serve ads based on your previous visits to this website and other websites.</li>
+            <li>Google&apos;s use of advertising cookies lets it and its partners show you ads based on your visits to this site and other sites on the internet.</li>
+            <li>You can turn off personalised ads in Google&apos;s <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">Ads Settings</a>. You can also turn off other companies&apos; use of cookies for personalised ads at <a href="https://www.aboutads.info/choices" target="_blank" rel="noopener noreferrer">aboutads.info</a> or, in Europe, <a href="https://www.youronlinechoices.eu" target="_blank" rel="noopener noreferrer">youronlinechoices.eu</a>.</li>
+          </ul>
+          <p>In Europe and the UK, Google asks for your consent before using ad cookies, through a consent message it has certified. You can change your answer at any time in <CookieSettingsLink inText />. Elsewhere, turning ads off in Cookie settings means the ads you see aren&apos;t picked for you. You&apos;ll still see ads, chosen from the page you&apos;re reading.</p>
+        </Part>
+      )}
 
       <Part title="Cookies">
         <ul>
           <li><strong>fv_session</strong>: keeps you signed in, for up to 60 days or until you sign out. Set only when you sign in. Scripts on the page can&apos;t read it.</li>
-          <li><strong>Google Analytics cookies</strong> (names starting <code>_ga</code>): count visits, as above.</li>
+          <li><strong>fv_consent</strong>: remembers your cookie choice for 180 days, so we don&apos;t ask again.</li>
+          <li><strong>Google Analytics cookies</strong> (names starting <code>_ga</code>): count visits, as above. Only with your consent in Europe and the UK.</li>
+          {ADS_ON && <li><strong>Google ad cookies</strong> (such as <code>__gads</code>, <code>__gpi</code> and <code>IDE</code>, and <code>FCCDCF</code> for your consent answer in Europe and the UK): show ads, limit how often you see the same one, and measure them. Personalised ads only with your consent in Europe and the UK.</li>}
           <li><strong>Google sign-in</strong>: when the &ldquo;Sign in with Google&rdquo; button appears, Google may use its own cookies, under Google&apos;s policy.</li>
         </ul>
       </Part>
@@ -89,16 +104,28 @@ export default function PrivacyPage() {
           <li><strong>Sign-in sessions</strong>: up to 60 days, or until you sign out.</li>
           <li><strong>Copies of emails we&apos;ve sent you</strong>: 30 days, in case one fails and needs sending again.</li>
           <li><strong>Visit statistics</strong>: as long as Google Analytics keeps them under our settings.</li>
+          <li><strong>Your cookie choice</strong>: 180 days, then we ask again.</li>
         </ul>
       </Part>
 
       <Part title="Your choices">
         <ul>
+          <li><strong>Choose your cookies</strong> at any time in <CookieSettingsLink inText />, also in the footer of every page.</li>
           <li><strong>Stop an alert</strong> with the link in any alert email, or on <Link href="/account">your alerts page</Link>.</li>
           <li><strong>Delete your account</strong> on <Link href="/account">your alerts page</Link>. This deletes your name, email, alerts, sessions and any emails we still hold for you, straight away.</li>
           <li><strong>Remove our access</strong> to your Google sign-in at any time in your <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google account settings</a>.</li>
           <li><strong>Ask us</strong> what we hold about you, or to correct or delete it, by writing to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</li>
         </ul>
+      </Part>
+
+      <Part title="If you're in Europe or the UK">
+        <p>Data protection law (the GDPR and the UK GDPR) gives you rights over your data. Our reasons for using it:</p>
+        <ul>
+          <li><strong>Your account and alerts</strong>: to provide the service you asked for.</li>
+          <li><strong>Analytics{ADS_ON ? " and ad" : ""} cookies</strong>: your consent, which you can take back at any time in <CookieSettingsLink inText />.</li>
+          <li><strong>Keeping the site safe and working</strong>: our legitimate interest in running it.</li>
+        </ul>
+        <p>You can ask us for a copy of your data, to correct or delete it, to limit how we use it, or to send it to you in a form you can take elsewhere, and you can object to how we use it. Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>: we&apos;ll answer within a month. You can also complain to your data protection authority. Our servers are in the United States, so your data is handled there, under the safeguards our providers offer for transfers from Europe and the UK.</p>
       </Part>
 
       <Part title="Keeping it safe">

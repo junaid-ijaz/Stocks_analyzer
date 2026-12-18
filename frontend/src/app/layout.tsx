@@ -12,6 +12,8 @@ import { TOPICS } from "@/lib/topics";
 import ScrollToTop from "@/components/ScrollToTop";
 import "./globals.css";
 import SuggestBrand from "@/components/SuggestBrand";
+import AdSense from "@/components/AdSense";
+import ConsentBanner, { CookieSettingsLink } from "@/components/ConsentBanner";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -52,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-canvas text-ink">
         <JsonLd data={SITE_LD} />
-        <Suspense fallback={null}><ScrollToTop /><Analytics /></Suspense>
+        <Suspense fallback={null}><ScrollToTop /><Analytics /><AdSense /><ConsentBanner /></Suspense>
         <header className="sticky top-0 z-20 border-b border-line bg-canvas/85 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
             <Link href="/" aria-label="Fairlight Value home"><Wordmark /></Link>
@@ -79,7 +81,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/deals" className="hover:text-canvas">Best deals</Link>
                 <Link href="/brands" className="hover:text-canvas">All brands A–Z</Link>
                 <SuggestBrand variant="link" />
+                <Link href="/about" className="hover:text-canvas">About</Link>
                 <Link href="/privacy" className="hover:text-canvas">Privacy</Link>
+                <CookieSettingsLink />
               </div>
               <div className="flex flex-col gap-3">
                 {TOPICS.map((t) => <Link key={t.key} href={`/sale/${t.key}`} className="hover:text-canvas">{t.label}</Link>)}

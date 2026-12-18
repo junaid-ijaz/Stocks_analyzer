@@ -41,6 +41,17 @@ when. Open it in a spreadsheet and delete rows once dealt with, or use
 `uv run python scripts/suggestions.py` (list) and `... done <row or website>` (remove). Keep `backend/data/`
 when you redeploy: it also holds the database.
 
+### Ads (Google AdSense) and cookie consent
+
+Ads are off until you set `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-…` (your AdSense publisher ID) for the frontend
+build. That one setting loads AdSense, serves `/ads.txt`, and adds the ads sections to the privacy and about pages.
+
+Cookie consent: visitors in Europe and the UK (judged by their time zone) are asked before Google Analytics
+runs; everyone else can change their choice from "Cookie settings" in the footer. Once ads are on, Google
+requires its certified consent message there: in AdSense, open Privacy & messaging, create a "European
+regulations" message for fairlightvalue.com and publish it. Our own banner then steps aside in Europe and
+"Cookie settings" opens Google's.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/) and Node 20+.

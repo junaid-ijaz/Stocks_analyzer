@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { EUROPE, currentChoice, onChoiceChange, savedChoice, signals } from "@/lib/consent";
 
 // Not secret: it only says which Google Analytics property to count visits in.
 const ID = "G-MGEKD55MYZ";
@@ -37,20 +38,27 @@ function gtag() {
 }
 
 function start() {
-  gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
+  (window as unknown as { gtag: typeof gtag }).gtag = gtag; // so a new cookie choice can reach Google
+  // In Europe and the UK nothing is allowed until the visitor says so; elsewhere analytics is, and ads once they're on.
+  gtag("consent", "default", { ...signals({ analytics: false, ads: false }), region: EUROPE, wait_for_update: 500 });
+  gtag("consent", "default", signals({ analytics: true, ads: true }));
+  const saved = savedChoice();
+  if (saved) gtag("consent", "update", signals(saved));
   gtag("js", new Date());
   gtag("config", ID, { allow_google_signals: false, allow_ad_personalization_signals: false, page_location: here() });
 }
 
-const never = () => () => {};
+/** On when counting is wanted here and the visitor's cookie choice allows it. */
+const allowed = () => wanted() && currentChoice().analytics;
 
 /**
  * Google Analytics. Google counts the first page; we count the ones after it, because its automatic
  * counting misses moves between pages in Next.js. Keep "Page changes based on browser history events" off in its settings, so
- * nothing can be counted twice. We never send names, emails or what people own; ads are off.
+ * nothing can be counted twice. We never send names, emails or what people own. In Europe and the UK it
+ * waits for the visitor's consent (see lib/consent.ts).
  */
 export default function Analytics() {
-  const on = useSyncExternalStore(never, wanted, () => false);
+  const on = useSyncExternalStore(onChoiceChange, allowed, () => false);
   const pathname = usePathname();
 
   useEffect(() => {
