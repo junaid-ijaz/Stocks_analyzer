@@ -5,6 +5,8 @@ fairlightvalue.com: which brands in Pakistan are on sale right now, how big the 
 - **Sales right now** (`/`): every brand we follow, those on sale first, with the biggest discount, the typical discount,
   how much of the shop is reduced and when the sale started. Filter by women, men or kids. Clothing only.
 - **Best deals** (`/deals`): the biggest discounts on items in stock across every brand, linking to the brand's own shop.
+- **Product pages** (`/p/<brand>/<handle>`): one piece's price history, the lowest price we've seen, and whether
+  its "was" price is honest. Every deal links here.
 - **Brand pages** (`/brands/<slug>`): one brand's sale, how its discounts spread out, its best deals and every sale we've
   seen it hold. Made for searches like "Gul Ahmed sale".
 - **Free tools**: zakat calculator (`/zakat`, with today's gold and silver prices) and salary tax calculator (`/salary-tax`).
@@ -20,6 +22,17 @@ the brand's own image server, small, never copied. To add a brand, add a line to
 
 A brand is **on sale** when at least 20 products and a tenth of its shop are reduced by 5% or more (`backend/app/sales.py`).
 Discounts above 90% are left out as mistyped original prices.
+
+### Product pages and price history
+
+Each read of a shop also saves every clothing product (`products` table) and, only when its price changes,
+a row in `prices` (`backend/app/products.py`). That gives each product a page at `/p/<brand>/<handle>` with
+its price over time, the lowest price we've seen, and a check of its discount (`backend/app/history.py`):
+when a piece is reduced, we compare the shop's "was" price with the price it sold at for most of the month
+before the markdown. More than 5% above that is flagged as a raised "was" price, with the real discount.
+We need a week at full price in that month to judge; before then the page says it's too soon to tell.
+Only a complete read of a shop marks products as gone. Product pages are listed in their own sitemaps,
+`/p/sitemap/0.xml` to `4.xml` (in stock only), all named in robots.txt.
 
 ### Store cities
 

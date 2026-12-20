@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SECTIONS, type BrandSale, type Deal, type SaleStatus } from "@/lib/api";
+import { SECTIONS, productHref, type BrandSale, type Deal, type SaleStatus } from "@/lib/api";
 import { day, fmt, price } from "@/lib/format";
 import Ago from "./Ago";
 
@@ -178,13 +178,14 @@ export function ShopTile({ name, url, slug }: { name: string; url: string; slug:
   );
 }
 
-/** One reduced piece: picture, discount, prices, and a link to it in the brand's own shop. */
+/** One reduced piece: picture, discount, prices, and a link to its page here (price history, is the discount real). */
 export function DealCard({ deal: d, brandName }: { deal: Deal; brandName?: string }) {
   const name = brandName ?? d.brand_name;
   const off = Math.round(d.off * 100);
-  return (
-    <a href={d.url} target="_blank" rel="noopener noreferrer nofollow"
-      className="group flex h-full gap-4 rounded-2xl border border-line bg-surface p-3 pr-4 transition-colors hover:border-ink/40">
+  const href = productHref(d);
+  const cls = "group flex h-full gap-4 rounded-2xl border border-line bg-surface p-3 pr-4 transition-colors hover:border-ink/40";
+  const inner = (
+    <>
       {/* Our numbers lead; the brand's picture is a small thumbnail, loaded from its shop, never copied or stored. */}
       <div className="relative h-24 w-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-sand">
         {d.image && (
@@ -203,15 +204,18 @@ export function DealCard({ deal: d, brandName }: { deal: Deal; brandName?: strin
           {d.was && <s className="text-xs text-faint">{price(d.was)}</s>}
         </div>
       </div>
-    </a>
+    </>
   );
+  return href
+    ? <Link href={href} prefetch={false} className={cls}>{inner}</Link>
+    : <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" className={cls}>{inner}</a>;
 }
 
 export function DealGrid({ deals, brandName }: { deals: Deal[]; brandName?: string }) {
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {deals.map((d) => (
-        <li key={`${d.brand}-${d.id}`} className="min-w-0">
+        <li key={`${d.brand}-${d.handle ?? d.id}`} className="min-w-0">
           <DealCard deal={d} brandName={brandName} />
         </li>
       ))}

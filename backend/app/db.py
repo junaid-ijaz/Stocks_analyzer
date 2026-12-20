@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any
 
@@ -72,6 +74,34 @@ CREATE TABLE IF NOT EXISTS outbox (       -- emails waiting to go, and those gon
     tries INTEGER NOT NULL DEFAULT 0,
     error TEXT
 );
+
+CREATE TABLE IF NOT EXISTS products (       -- every clothing product we've seen, as it is now
+    slug TEXT NOT NULL,                       -- the brand
+    pid INTEGER NOT NULL,                     -- Shopify's id for the product: stays the same if it is renamed
+    handle TEXT NOT NULL,                     -- its address in the shop, and in ours: /p/<slug>/<handle>
+    title TEXT NOT NULL,
+    image TEXT,
+    section TEXT NOT NULL,
+    product_type TEXT,
+    price REAL NOT NULL,
+    was REAL,                                 -- the shop's own original price, when marked down
+    available INTEGER NOT NULL,
+    first_seen TEXT NOT NULL,
+    last_seen TEXT NOT NULL,
+    gone_at TEXT,                             -- no longer in the shop (seen missing from a complete read)
+    check_status TEXT,                        -- history.check: inflated, honest, unknown; NULL: not reduced
+    regular REAL,                             -- what it usually sold for before this markdown, when we know
+    PRIMARY KEY (slug, pid)
+);
+CREATE INDEX IF NOT EXISTS products_handle ON products (slug, handle);
+CREATE TABLE IF NOT EXISTS prices (         -- a row each time a product's price changes, and when first seen
+    slug TEXT NOT NULL,
+    pid INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    price REAL NOT NULL,
+    was REAL
+);
+CREATE INDEX IF NOT EXISTS prices_product ON prices (slug, pid, at);
 """
 
 
@@ -96,6 +126,19 @@ def execute(sql: str, params: tuple = ()) -> list[sqlite3.Row]:
         rows = c.execute(sql, params).fetchall()
         c.commit()
         return rows
+
+
+@contextmanager
+def transaction() -> Iterator[sqlite3.Connection]:
+    """Many statements, one commit: a shop's thousands of products are saved together, or not at all."""
+    with _lock:
+        c = conn()
+        try:
+            yield c
+            c.commit()
+        except BaseException:
+            c.rollback()
+            raise
 
 
 def save_summary(slug: str, summary: dict[str, Any], when: str) -> None:

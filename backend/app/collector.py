@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from . import alerts, db, shopify
+from . import alerts, db, products, shopify
 from .brands import BRANDS, Brand
 from .config import settings
 from .sales import summarise
@@ -34,8 +34,13 @@ async def check(client: httpx.AsyncClient, brand: Brand) -> None:
     if complete or on_sale:
         db.record_sale(brand.slug, on_sale, summary["max_off"], when)  # before saving: it looks at the last check
     db.save_summary(brand.slug, summary, when)
+    try:
+        changes = products.save(brand.slug, items, when, complete)
+    except Exception:  # the price history is extra: never let it stop the sale itself being saved
+        log.exception("%s: couldn't save product prices", brand.name)
+        changes = 0
     alerts.notify(brand.slug, summary)
-    log.info("%s: %d products%s, %d on sale, up to %d%% off", brand.name, summary["items"], "" if complete else " (partial)", summary["on_sale_items"], summary["max_off"])
+    log.info("%s: %d products%s, %d on sale, up to %d%% off, %d prices changed", brand.name, summary["items"], "" if complete else " (partial)", summary["on_sale_items"], summary["max_off"], changes)
 
 
 def due(tried_at: str | None, now: datetime) -> bool:

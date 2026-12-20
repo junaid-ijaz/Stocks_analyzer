@@ -89,7 +89,9 @@ def parse(product: dict[str, Any], brand: Brand) -> dict[str, Any] | None:
     images = product.get("images") or []
     return {
         "id": product.get("id"),
+        "handle": product.get("handle"),
         "title": clean_title(product.get("title") or ""),
+        "product_type": (product.get("product_type") or "").strip() or None,
         "url": f"{brand.url}/products/{product.get('handle')}",
         "image": thumbnail(images[0].get("src") if images else None),
         "section": section_of(product, brand),

@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from . import alerts, auth, collector, db, mailer, stores, suggestions
+from . import alerts, auth, collector, db, mailer, products, stores, suggestions
 from .shopify import clean_title
 from .brands import BRANDS, BY_SLUG, ELSEWHERE, Brand
 
@@ -108,6 +108,30 @@ async def brand(slug: str, response: Response):
     view = brand_view(b, db.statuses().get(slug), db.current_sales().get(slug), deals=True)
     response.headers["Cache-Control"] = "public, max-age=300"
     return {**view, "history": db.sale_periods(slug)}
+
+
+@app.get("/api/products")
+async def product_list(response: Response, offset: int = Query(0, ge=0), limit: int = Query(1000, ge=1, le=50000)):
+    """Product pages for the sitemap: those still in a shop and in stock."""
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return {"total": products.count(), "products": products.listed(offset, limit)}
+
+
+@app.get("/api/products/caught")
+async def caught(response: Response, limit: int = Query(12, ge=1, le=100)):
+    """Discounts measured from a "was" price well above what the piece sold for before the sale."""
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return {"products": products.caught(limit)}
+
+
+@app.get("/api/products/{slug}/{handle}")
+async def product(slug: str, handle: str, response: Response):
+    """One product: its price now, every price we've seen, and whether its discount is real."""
+    found = products.page(slug, handle)
+    if found is None:
+        raise HTTPException(404, "We haven't seen that product")
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return found
 
 
 # Signing in and alerts. Only the website's server calls these: it keeps the session token in an
