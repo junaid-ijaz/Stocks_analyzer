@@ -55,6 +55,7 @@ async function Journeys({ searchParams }: Pick<PageProps<"/admin/visitors">, "se
                 <span className="text-muted">{j.device ?? "unknown device"}</span>
                 <span className="text-muted">from {j.source ? `${j.source} (campaign)` : j.referrer ?? "direct or unknown"}</span>
                 {j.returning && <span className={`${CAPS} text-gold`}>Returning</span>}
+                {j.app && <span className={`${CAPS} text-sale`}>Installed app</span>}
                 {!visitor && <Link href={`/admin/visitors?visitor=${j.visitor}`} className="ml-auto text-xs text-faint underline underline-offset-2 hover:text-ink">All their visits</Link>}
               </div>
               <ol className="mt-4 space-y-1.5 border-l border-line pl-4">

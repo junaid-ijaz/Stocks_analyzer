@@ -52,12 +52,15 @@ export default function PrivacyPage() {
         </ul>
         <p>We never see your Google password, and we don&apos;t get access to your Gmail, contacts, Drive or anything else in your Google account.</p>
         <p>We also keep <strong>the brands you follow</strong>, how big a discount you asked to hear about, and <strong>which sales we&apos;ve already emailed you about</strong>, so you get one email per sale.</p>
+        <p>If you watch a piece for a price drop, we keep <strong>which piece and the price you chose</strong>, and the price we last told you about.</p>
+        <p>If you turn on <strong>notifications</strong> on a device, your browser gives us an address for sending them to that device, which we keep with your account. You can turn them off on your alerts page or in your browser&apos;s settings, and we forget the address.</p>
       </Part>
 
       <Part title="How we use it">
         <ul>
           <li>To sign you in and keep you signed in.</li>
-          <li>To email you when a brand you follow has a sale on, with its best deals. Each email has a link to stop that alert.</li>
+          <li>To email you when a brand you follow has a sale on, with its best deals, or when a piece you watch drops to your price. Each email has a link to stop that alert.</li>
+          <li>To send the same alerts as notifications to the devices where you turned them on.</li>
         </ul>
         <p>That&apos;s all. We don&apos;t send newsletters or marketing emails, we never use your email or alerts for ads, and we don&apos;t sell, rent or trade your information. We use the information Google shares with us when you sign in only for the purposes above.</p>
       </Part>
@@ -66,6 +69,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Google</strong>, which runs {ADS_ON ? "sign-in, Google Analytics and our ads (Google AdSense)" : "sign-in and Google Analytics"}. Google&apos;s use of data is covered by the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>, and <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses information from sites that use its services</a> explains what it does with what it sees here.</li>
           <li><strong>Our email delivery service</strong>, which receives your email address and the alert&apos;s content in order to deliver it.</li>
+          <li><strong>Your browser&apos;s notification service</strong> (Google for Chrome and Android, Apple for Safari and iPhone, Mozilla for Firefox), which carries each notification to your device. The notification itself is encrypted so that only your device can read it.</li>
           <li><strong>Amazon Web Services</strong>, where our servers and database run.</li>
         </ul>
         <p>These companies handle data on our behalf. We would also share information if the law required us to.</p>
@@ -73,7 +77,7 @@ export default function PrivacyPage() {
 
       <Part title="Counting visits">
         <p>We use Google Analytics to see how many people visit and which pages they read. It records things like the pages you view, your browser and device, and your approximate location, and sets cookies to tell visits apart. Its advertising features are switched off, and we never send it your name, email or alerts.</p>
-        <p>We also keep our own simple count on our server: the pages opened in each visit and in what order, the time, the site you came from, and whether you&apos;re on a phone, tablet or computer. Your browser keeps a random number so we can tell visits apart; we don&apos;t record your IP address, name or email with it. It follows the same choice as Google Analytics, and turning analytics off also deletes that number.</p>
+        <p>We also keep our own simple count on our server: the pages opened in each visit and in what order, the time, the site you came from, whether you&apos;re on a phone, tablet or computer, whether you opened the site from its app on your home screen, and whether you installed it or turned notifications on or off. Your browser keeps a random number so we can tell visits apart; we don&apos;t record your IP address, name or email with it. It follows the same choice as Google Analytics, and turning analytics off also deletes that number.</p>
         <p>In Europe and the UK, it runs only if you say yes when we ask. Anywhere, you can turn it off in <CookieSettingsLink inText />, with your browser&apos;s privacy settings, or with Google&apos;s <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">opt-out add-on</a>. The site works the same either way.</p>
       </Part>
 

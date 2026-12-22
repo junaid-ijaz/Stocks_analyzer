@@ -101,3 +101,31 @@ export function TopTable({ title, rows, unit = "visitors", link }: { title: stri
 export function topRows(rows: Count[]) {
   return rows.map((r) => ({ name: r.name, n: r.visitors }));
 }
+
+const weekLabel = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/** The trial's numbers week by week: did installs and notifications bring people back? */
+export function Weekly({ weeks }: { weeks: { week: string; visitors: number; returning: number; app_visitors: number; installs: number; push_on: number; price_alerts: number }[] }) {
+  const cols: [string, (w: (typeof weeks)[number]) => string | number][] = [
+    ["Visitors", (w) => w.visitors],
+    ["Came back", (w) => (w.visitors ? `${w.returning} · ${Math.round((w.returning / w.visitors) * 100)}%` : "–")],
+    ["Used the app", (w) => w.app_visitors],
+    ["Installs", (w) => w.installs],
+    ["Notifications on", (w) => w.push_on],
+    ["Price alerts set", (w) => w.price_alerts],
+  ];
+  return (
+    <section className="overflow-x-auto rounded-2xl border border-line bg-surface p-5">
+      <h2 className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-muted">Week by week (last 8 weeks)</h2>
+      <table className="mt-3 w-full min-w-[36rem] text-left text-sm tabular-nums">
+        <thead className="text-xs text-faint"><tr><th className="py-2 font-medium">Week of</th>{cols.map(([c]) => <th key={c} className="py-2 font-medium">{c}</th>)}</tr></thead>
+        <tbody className="divide-y divide-line border-t border-line">
+          {weeks.map((w) => (
+            <tr key={w.week}><td className="py-2.5 text-ink-soft">{weekLabel(w.week)}</td>{cols.map(([c, f]) => <td key={c} className="py-2.5">{f(w)}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 text-xs text-faint">&ldquo;Came back&rdquo;: visitors that week who had also visited in an earlier week. Counts only visitors whose cookie choice allows analytics.</p>
+    </section>
+  );
+}

@@ -9,7 +9,7 @@ import ssl
 from email.message import EmailMessage
 from email.utils import make_msgid
 
-from . import db
+from . import db, push
 from .config import settings
 
 log = logging.getLogger(__name__)
@@ -63,4 +63,8 @@ async def keep_sending() -> None:
             await asyncio.to_thread(deliver_pending)
         except Exception:
             log.exception("sending alerts failed")
+        try:
+            await asyncio.to_thread(push.deliver_pending)
+        except Exception:
+            log.exception("sending notifications failed")
         await asyncio.sleep(SEND_EVERY_SECONDS)

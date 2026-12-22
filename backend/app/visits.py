@@ -34,7 +34,22 @@ def _referrer(raw: str | None, own_host: str | None) -> str | None:
     return host if host and host != own_host else None
 
 
-def record(visitor: str, session: str, path: str, title: str | None, referrer: str | None, user_agent: str, own_host: str | None = None) -> None:
+# What the browser can tell us about the installed app and notifications. install_prompt: we offered to install
+# (Android's own prompt, or our iPhone steps); installed: the browser says it was installed; push_on / push_off /
+# push_denied: what they chose for notifications on that device.
+EVENTS = ("install_prompt", "installed", "push_on", "push_off", "push_denied")
+
+
+def event(visitor: str, kind: str, user_agent: str) -> None:
+    if not _ID.match(visitor) or kind not in EVENTS:
+        raise Ignored("malformed")
+    if not user_agent or _BOT.search(user_agent):
+        raise Ignored("bot")
+    db.execute("INSERT INTO app_events (at, visitor, kind) VALUES (?, ?, ?)", (db.now_iso(), visitor, kind))
+
+
+def record(visitor: str, session: str, path: str, title: str | None, referrer: str | None, user_agent: str,
+           own_host: str | None = None, standalone: bool = False) -> None:
     if not (_ID.match(visitor) and _ID.match(session)) or not path.startswith("/") or len(path) > 500:
         raise Ignored("malformed")
     if not user_agent or _BOT.search(user_agent):
@@ -45,15 +60,16 @@ def record(visitor: str, session: str, path: str, title: str | None, referrer: s
     query = "&".join(q for q in parts.query.split("&") if q and not q.startswith("token="))
     source = next((q[11:] for q in query.split("&") if q.startswith("utm_source=")), None)
     db.execute(
-        "INSERT INTO visits (visitor, session, at, path, title, referrer, source, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO visits (visitor, session, at, path, title, referrer, source, device, standalone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (visitor, session, db.now_iso(), parts.path + (f"?{query}" if query else ""), (title or "")[:200] or None,
-         _referrer(referrer, own_host), (source or "")[:60] or None, device_of(user_agent)),
+         _referrer(referrer, own_host), (source or "")[:60] or None, device_of(user_agent), int(standalone)),
     )
 
 
 def tidy() -> None:
     cutoff = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).isoformat(timespec="seconds")
     db.execute("DELETE FROM visits WHERE at < ?", (cutoff,))
+    db.execute("DELETE FROM app_events WHERE at < ?", (cutoff,))
 
 
 def _since(days: int) -> str:
@@ -86,6 +102,7 @@ def overview(days: int) -> dict[str, Any]:
     landing = [dict(r) for r in db.execute(
         f"SELECT path name, COUNT(*) sessions FROM visits WHERE at >= ? {first_pages} GROUP BY name ORDER BY sessions DESC LIMIT 10", (since, since))]
     return {
+        "app": app_numbers(since),
         "days": days, "today": db.now_iso()[:10], "totals": totals, "daily": daily,
         "pages": top("path", limit=15),
         "referrers": top("COALESCE(referrer, 'Direct or unknown')", first_pages),
@@ -106,7 +123,7 @@ def journeys(days: int, limit: int, visitor: str | None = None) -> list[dict[str
     ids = [s["session"] for s in sessions]
     marks = ",".join("?" * len(ids))
     steps: dict[str, list[dict[str, Any]]] = {}
-    for r in db.execute(f"SELECT session, at, path, title, referrer, source, device FROM visits WHERE session IN ({marks}) ORDER BY at, id", tuple(ids)):
+    for r in db.execute(f"SELECT session, at, path, title, referrer, source, device, standalone FROM visits WHERE session IN ({marks}) ORDER BY at, id", tuple(ids)):
         steps.setdefault(r["session"], []).append(dict(r))
     visitors = {s["visitor"] for s in sessions}
     vmarks = ",".join("?" * len(visitors))
@@ -119,7 +136,50 @@ def journeys(days: int, limit: int, visitor: str | None = None) -> list[dict[str
             "session": s["session"], "visitor": s["visitor"], "started": s["started"], "ended": s["ended"],
             "seconds": int((datetime.fromisoformat(s["ended"]) - datetime.fromisoformat(s["started"])).total_seconds()),
             "returning": first_seen.get(s["visitor"], s["started"]) < s["started"][:10],
-            "device": first.get("device"), "referrer": first.get("referrer"), "source": first.get("source"),
+            "device": first.get("device"), "app": bool(first.get("standalone")), "referrer": first.get("referrer"), "source": first.get("source"),
             "steps": [{"at": p["at"], "path": p["path"], "title": p["title"]} for p in pages],
+        })
+    return out
+
+
+def app_numbers(since: str) -> dict[str, int]:
+    """The installed app and notifications since a time, and where they stand now."""
+    one = lambda sql, *p: db.execute(sql, p)[0][0]  # noqa: E731
+    events = {r["kind"]: r["n"] for r in db.execute("SELECT kind, COUNT(DISTINCT visitor) n FROM app_events WHERE at >= ? GROUP BY kind", (since,))}
+    return {
+        "install_prompts": events.get("install_prompt", 0),
+        "installs": events.get("installed", 0),
+        "app_visitors": one("SELECT COUNT(DISTINCT visitor) FROM visits WHERE at >= ? AND standalone = 1", since),
+        "push_on": events.get("push_on", 0),
+        "push_denied": events.get("push_denied", 0),
+        "push_off": events.get("push_off", 0),
+        # Where things stand now, not only in the range.
+        "push_devices": one("SELECT COUNT(*) FROM push_subs"),
+        "push_people": one("SELECT COUNT(DISTINCT user_id) FROM push_subs"),
+        "price_alerts": one("SELECT COUNT(*) FROM product_alerts"),
+        "price_alert_people": one("SELECT COUNT(DISTINCT user_id) FROM product_alerts"),
+        "price_alerts_sent": one("SELECT COUNT(*) FROM product_alerts WHERE sent_at >= ?", since),
+    }
+
+
+def weekly(weeks: int = 8) -> list[dict[str, Any]]:
+    """Week by week (Monday to Sunday, UTC), the numbers to watch while trying the app: visitors, how many came
+    back from an earlier week, visits from the installed app, installs and notification opt-ins."""
+    today = datetime.now(timezone.utc).date()
+    monday = today - timedelta(days=today.weekday())
+    out = []
+    for i in range(weeks - 1, -1, -1):
+        start = (monday - timedelta(weeks=i)).isoformat()
+        end = (monday - timedelta(weeks=i - 1)).isoformat()
+        one = lambda sql, *p: db.execute(sql, (start, end, *p))[0][0]  # noqa: E731
+        out.append({
+            "week": start,
+            "visitors": one("SELECT COUNT(DISTINCT visitor) FROM visits WHERE at >= ? AND at < ?"),
+            "returning": one("SELECT COUNT(DISTINCT visitor) FROM visits v WHERE at >= ? AND at < ? "
+                             "AND EXISTS (SELECT 1 FROM visits e WHERE e.visitor = v.visitor AND e.at < ?)", start),
+            "app_visitors": one("SELECT COUNT(DISTINCT visitor) FROM visits WHERE at >= ? AND at < ? AND standalone = 1"),
+            "installs": one("SELECT COUNT(DISTINCT visitor) FROM app_events WHERE at >= ? AND at < ? AND kind = 'installed'"),
+            "push_on": one("SELECT COUNT(DISTINCT visitor) FROM app_events WHERE at >= ? AND at < ? AND kind = 'push_on'"),
+            "price_alerts": one("SELECT COUNT(*) FROM product_alerts WHERE created_at >= ? AND created_at < ?"),
         })
     return out

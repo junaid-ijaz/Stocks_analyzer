@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { type Overview, adminGet, daysFrom } from "@/lib/admin";
-import { DailyChart, Down, RangePicker, Tile, TopTable, topRows } from "./ui";
+import { DailyChart, Down, RangePicker, Tile, TopTable, topRows, Weekly } from "./ui";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -37,6 +37,18 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/admin">, "searchPara
       </div>
 
       <DailyChart daily={o.daily} days={days} today={o.today} />
+
+      <section className="space-y-3">
+        <h2 className="font-display text-2xl tracking-tight">App and alerts</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Tile label="Installs" value={o.app.installs} note={`${o.app.install_prompts.toLocaleString("en-PK")} saw the install offer`} />
+          <Tile label="Used the app" value={o.app.app_visitors} note="visitors who opened it from the home screen" />
+          <Tile label="Notifications on" value={o.app.push_people} note={`people now, on ${o.app.push_devices.toLocaleString("en-PK")} devices · ${o.app.push_on} turned on, ${o.app.push_denied} blocked in range`} />
+          <Tile label="Price alerts" value={o.app.price_alerts} note={`now, from ${o.app.price_alert_people.toLocaleString("en-PK")} people · ${o.app.price_alerts_sent} sent in range`} />
+        </div>
+      </section>
+
+      <Weekly weeks={o.weekly} />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <TopTable title="Top pages" rows={topRows(o.pages)} link={(p) => p} />

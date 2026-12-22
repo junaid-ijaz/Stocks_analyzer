@@ -9,9 +9,10 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Res
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from . import admin, alerts, auth, collector, db, mailer, products, stores, suggestions, visits
+from . import admin, alerts, auth, collector, db, mailer, price_alerts, products, push, stores, suggestions, visits
 from .shopify import clean_title
 from .brands import BRANDS, BY_SLUG, ELSEWHERE, Brand
+from .config import settings
 
 logging.basicConfig(level=logging.INFO)
 
@@ -181,7 +182,8 @@ async def logout(authorization: str | None = Header(None)):
 
 @app.get("/api/me")
 async def me(user: dict[str, Any] = Depends(signed_in)):
-    return {"user": user, "alerts": alerts.user_alerts(user["id"])}
+    return {"user": user, "alerts": alerts.user_alerts(user["id"]), "price_alerts": price_alerts.user_alerts(user["id"]),
+            "push_devices": push.devices(user["id"])}
 
 
 class AlertIn(BaseModel):
@@ -250,6 +252,22 @@ class VisitIn(BaseModel):
     path: str
     title: str | None = None
     referrer: str | None = None
+    standalone: bool = False  # opened from the installed app
+
+
+class EventIn(BaseModel):
+    visitor: str
+    kind: str
+
+
+@app.post("/api/track/event", status_code=204)
+async def track_event(body: EventIn, request: Request):
+    """An install or a notification choice, sent under the same cookie choice as page views."""
+    try:
+        visits.event(body.visitor, body.kind, request.headers.get("user-agent", ""))
+    except visits.Ignored:
+        pass
+    return Response(status_code=204)
 
 
 @app.post("/api/track", status_code=204)
@@ -257,7 +275,7 @@ async def track(body: VisitIn, request: Request):
     """One page someone opened, sent by the browser when their cookie choice allows analytics."""
     own = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(":")[0].removeprefix("www.")
     try:
-        visits.record(body.visitor, body.session, body.path, body.title, body.referrer, request.headers.get("user-agent", ""), own or None)
+        visits.record(body.visitor, body.session, body.path, body.title, body.referrer, request.headers.get("user-agent", ""), own or None, body.standalone)
     except visits.Ignored:
         pass
     return Response(status_code=204)
@@ -301,7 +319,7 @@ async def admin_log_out(authorization: str | None = Header(None)):
 
 @app.get("/api/admin/overview")
 async def admin_overview(days: int = Query(30, ge=1, le=visits.KEEP_DAYS), _: None = Depends(admin_only)):
-    return {**visits.overview(days), "counts": admin.counts(), "suggestions": len(suggestions.pending())}
+    return {**visits.overview(days), "weekly": visits.weekly(8), "counts": admin.counts(), "suggestions": len(suggestions.pending())}
 
 
 @app.get("/api/admin/journeys")
@@ -330,3 +348,76 @@ async def admin_suggestion_done(body: KeyIn, _: None = Depends(admin_only)):
     if not suggestions.done(body.key):
         raise HTTPException(404, "That suggestion isn't on the list any more")
     return {"suggestions": suggestions.pending()}
+
+
+# Price alerts on one product: "tell me when this drops below Rs 3,000".
+
+
+class PriceAlertIn(BaseModel):
+    target: float
+
+
+@app.put("/api/products/{slug}/{handle}/alert")
+async def put_price_alert(slug: str, handle: str, body: PriceAlertIn, user: dict[str, Any] = Depends(signed_in)):
+    try:
+        price_alerts.set_alert(user["id"], slug, handle, body.target)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc))
+    except price_alerts.Unclear as exc:
+        raise HTTPException(422, str(exc))
+    return {"price_alerts": price_alerts.user_alerts(user["id"])}
+
+
+@app.delete("/api/products/{slug}/{handle}/alert")
+async def delete_price_alert(slug: str, handle: str, user: dict[str, Any] = Depends(signed_in)):
+    price_alerts.remove_alert(user["id"], slug, handle)
+    return {"price_alerts": price_alerts.user_alerts(user["id"])}
+
+
+# Push notifications. The public key is for the browser to subscribe with; it isn't secret.
+
+
+@app.get("/api/push/key")
+async def push_key(response: Response):
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return {"key": settings.vapid_public_key if push.enabled() else None}
+
+
+class PushKeys(BaseModel):
+    p256dh: str
+    auth: str
+
+
+class PushSubIn(BaseModel):
+    endpoint: str
+    keys: PushKeys
+
+
+@app.post("/api/push/subscribe")
+async def push_subscribe(body: PushSubIn, user: dict[str, Any] = Depends(signed_in)):
+    if not push.enabled():
+        raise HTTPException(503, "Notifications aren't set up on this server")
+    try:
+        push.subscribe(user["id"], body.endpoint, body.keys.p256dh, body.keys.auth)
+    except push.BadSubscription as exc:
+        raise HTTPException(422, str(exc))
+    return {"push_devices": push.devices(user["id"])}
+
+
+class EndpointIn(BaseModel):
+    endpoint: str
+
+
+@app.post("/api/push/unsubscribe")
+async def push_unsubscribe(body: EndpointIn, user: dict[str, Any] = Depends(signed_in)):
+    push.unsubscribe(body.endpoint, user["id"])
+    return {"push_devices": push.devices(user["id"])}
+
+
+@app.post("/api/push/test")
+async def push_test(user: dict[str, Any] = Depends(signed_in)):
+    """A notification to the person's own devices, to see that it works."""
+    n = push.queue(user["id"], "Notifications are on", "We'll tell you here when a brand you follow has a sale, or a piece you watch drops.",
+                   f"{settings.site_url}/account", tag="test")
+    await asyncio.to_thread(push.deliver_pending)
+    return {"queued": n}

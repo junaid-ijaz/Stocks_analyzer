@@ -90,3 +90,47 @@ export async function suggestBrand(name: string, url: string, website = ""): Pro
     return { error: "We couldn't reach the server. Please try again in a minute." };
   }
 }
+
+/** Watch one product: tell me when it's at or below `target` rupees. */
+export async function savePriceAlert(brand: string, handle: string, target: number): Promise<Result> {
+  const res = await asUser(`/api/products/${encodeURIComponent(brand)}/${encodeURIComponent(handle)}/alert`, {
+    method: "PUT", body: JSON.stringify({ target }),
+  }).catch(() => null);
+  if (!res) return { error: "We couldn't reach the server. Please try again." };
+  if (res.status === 401) return { error: "Please sign in again." };
+  if (!res.ok) return failure(res, "We couldn't save that alert.");
+  refresh();
+  return {};
+}
+
+export async function removePriceAlert(brand: string, handle: string): Promise<Result> {
+  const res = await asUser(`/api/products/${encodeURIComponent(brand)}/${encodeURIComponent(handle)}/alert`, { method: "DELETE" }).catch(() => null);
+  if (!res?.ok) return { error: "We couldn't stop that alert. Please try again." };
+  refresh();
+  return {};
+}
+
+export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
+
+/** Keep this device's push address with the signed-in person's account. */
+export async function savePush(sub: PushSub): Promise<Result> {
+  const res = await asUser("/api/push/subscribe", { method: "POST", body: JSON.stringify(sub) }).catch(() => null);
+  if (!res) return { error: "We couldn't reach the server. Please try again." };
+  if (res.status === 401) return { error: "Please sign in again." };
+  if (!res.ok) return failure(res, "We couldn't turn on notifications.");
+  refresh();
+  return {};
+}
+
+export async function forgetPush(endpoint: string): Promise<Result> {
+  const res = await asUser("/api/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint }) }).catch(() => null);
+  if (!res?.ok) return { error: "We couldn't turn off notifications. Please try again." };
+  refresh();
+  return {};
+}
+
+export async function testPush(): Promise<Result> {
+  const res = await asUser("/api/push/test", { method: "POST" }).catch(() => null);
+  if (!res?.ok) return { error: "We couldn't send a test just now." };
+  return {};
+}

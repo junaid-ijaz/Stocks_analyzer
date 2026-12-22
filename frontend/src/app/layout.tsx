@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import AccountMenu from "@/components/AccountMenu";
 import Analytics from "@/components/Analytics";
 import Track from "@/components/Track";
+import Pwa from "@/components/Pwa";
+import InstallButton from "@/components/InstallButton";
 import MobileNav from "@/components/MobileNav";
 import NavLinks from "@/components/NavLinks";
 import JsonLd from "@/components/JsonLd";
@@ -25,6 +27,8 @@ export const metadata: Metadata = {
   title: { default: "Fairlight Value: sales in Pakistan, right now", template: "%s · Fairlight Value" },
   description: "Which brands in Pakistan are on sale right now, how big the discounts really are, and the best deals. Checked every few hours.",
   applicationName: "Fairlight Value",
+  // Opened from the iPhone home screen: full screen, with the name under its icon.
+  appleWebApp: { capable: true, title: "Fairlight", statusBarStyle: "default" },
   openGraph: { siteName: "Fairlight Value", type: "website", locale: "en_PK" },
   twitter: { card: "summary_large_image" },
   // Search Console and Bing Webmaster Tools: set the code each gives you before building, to prove the site is yours.
@@ -33,6 +37,8 @@ export const metadata: Metadata = {
     other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
   },
 };
+
+export const viewport: Viewport = { themeColor: "#faf7f2" };
 
 /** Who runs the site and what it is, for search engines. */
 const SITE_LD = [
@@ -55,7 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-canvas text-ink">
         <JsonLd data={SITE_LD} />
-        <Suspense fallback={null}><ScrollToTop /><Analytics /><Track /><AdSense /><ConsentBanner /></Suspense>
+        <Suspense fallback={null}><ScrollToTop /><Analytics /><Track /><Pwa /><AdSense /><ConsentBanner /></Suspense>
         <header className="sticky top-0 z-20 border-b border-line bg-canvas/85 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
             <Link href="/" aria-label="Fairlight Value home"><Wordmark /></Link>
@@ -83,6 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/brands" className="hover:text-canvas">All brands A–Z</Link>
                 <Link href="/guides" className="hover:text-canvas">Sale guides</Link>
                 <SuggestBrand variant="link" />
+                <InstallButton variant="link" label="Get the app" />
                 <Link href="/about" className="hover:text-canvas">About</Link>
                 <Link href="/privacy" className="hover:text-canvas">Privacy</Link>
                 <CookieSettingsLink />

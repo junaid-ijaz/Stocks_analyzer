@@ -11,6 +11,23 @@ const VISIT_ENDS = 30 * 60 * 1000; // a visit ends after 30 minutes without a ne
 
 const newId = () => crypto.randomUUID().replace(/-/g, "");
 
+/** This browser's random id, when counting is allowed and storage works: app events (lib/pwa.ts) are sent with it. */
+export function visitorId(): string | null {
+  if (!allowed()) return null;
+  try {
+    let visitor = localStorage.getItem(VISITOR);
+    if (!visitor) localStorage.setItem(VISITOR, (visitor = newId()));
+    return visitor;
+  } catch {
+    return null;
+  }
+}
+
+/** Opened from the installed app (home screen), not a browser tab. */
+export function standalone(): boolean {
+  return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
 /** A random id for this browser, and one for this visit (shared across its tabs). Null when storage is blocked. */
 function ids(): { visitor: string; session: string; fresh: boolean } | null {
   try {
@@ -59,7 +76,7 @@ export default function Track() {
       url.searchParams.delete("token"); // the "stop this alert" link's token stays private
       const body = JSON.stringify({
         visitor: id.visitor, session: id.session, path: url.pathname + url.search, title: document.title,
-        referrer: id.fresh ? document.referrer || null : null,
+        referrer: id.fresh ? document.referrer || null : null, standalone: standalone(),
       });
       if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
         fetch("/api/track", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});

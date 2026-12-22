@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import JsonLd, { breadcrumbLd, faqLd } from "@/components/JsonLd";
+import PriceAlertButton from "@/components/PriceAlertButton";
 import PriceChart from "@/components/PriceChart";
+import ProductAlert from "@/components/ProductAlert";
 import ShareButton from "@/components/ShareButton";
 import { CAPS, DealGrid, Faq, SectionHead, sectionLabel, shopName } from "@/components/Sale";
 import Ago from "@/components/Ago";
@@ -208,6 +210,12 @@ async function ProductView({ params }: { params: PageProps<"/p/[brand]/[handle]"
               <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="group inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas transition-colors hover:bg-sale">
                 Buy at {shopName(p.url.split("/products/")[0])} <span aria-hidden className="transition-transform group-hover:translate-x-0.5">↗</span>
               </a>
+            )}
+            {!p.gone && (
+              // Who's signed in is known only at request time: the rest of the page is built ahead.
+              <Suspense fallback={<PriceAlertButton brand={p.brand} handle={p.handle} title={p.title} price={p.price} signedIn={false} current={null} />}>
+                <ProductAlert brand={p.brand} handle={p.handle} title={p.title} price={p.price} />
+              </Suspense>
             )}
             <ShareButton path={path} title={<>this <em className="text-sale">{p.brand_name}</em> piece</>} text={shareText(p)} type="product" />
             <p className="text-xs text-faint">Price checked <Ago iso={p.last_seen} /> · straight from {p.brand_name}&apos;s own shop</p>

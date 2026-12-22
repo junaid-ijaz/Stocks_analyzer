@@ -103,6 +103,44 @@ CREATE TABLE IF NOT EXISTS prices (         -- a row each time a product's price
 );
 CREATE INDEX IF NOT EXISTS prices_product ON prices (slug, pid, at);
 
+CREATE TABLE IF NOT EXISTS product_alerts (    -- "tell me when this drops below Rs X": app/price_alerts.py
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    slug TEXT NOT NULL,
+    pid INTEGER NOT NULL,
+    target REAL NOT NULL,                     -- tell them when the price is at or below this
+    token TEXT NOT NULL UNIQUE,               -- for the "stop this alert" link in each email
+    created_at TEXT NOT NULL,
+    sent_at TEXT,
+    sent_price REAL,                          -- the price we last told them about; NULL: not told since it was last above target
+    UNIQUE (user_id, slug, pid)
+);
+CREATE INDEX IF NOT EXISTS product_alerts_product ON product_alerts (slug, pid);
+CREATE TABLE IF NOT EXISTS push_subs (        -- browsers that said yes to notifications: app/push.py
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE,            -- the browser's push service address for this device
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    last_sent TEXT
+);
+CREATE TABLE IF NOT EXISTS push_outbox (      -- notifications waiting to go, like emails in outbox
+    id INTEGER PRIMARY KEY,
+    sub_id INTEGER NOT NULL REFERENCES push_subs (id) ON DELETE CASCADE,
+    payload TEXT NOT NULL,                    -- JSON: title, body, url, image
+    created_at TEXT NOT NULL,
+    sent_at TEXT,
+    tries INTEGER NOT NULL DEFAULT 0,
+    error TEXT
+);
+CREATE TABLE IF NOT EXISTS app_events (       -- installs and notification choices, for the admin page: app/visits.py
+    id INTEGER PRIMARY KEY,
+    at TEXT NOT NULL,
+    visitor TEXT NOT NULL,
+    kind TEXT NOT NULL                        -- visits.EVENTS
+);
+CREATE INDEX IF NOT EXISTS app_events_at ON app_events (at, kind);
 CREATE TABLE IF NOT EXISTS admin_sessions (  -- signed in to the admin page: app/admin.py
     token_hash TEXT PRIMARY KEY,                -- SHA-256 of the cookie's token, as for sessions
     expires_at TEXT NOT NULL
@@ -116,7 +154,8 @@ CREATE TABLE IF NOT EXISTS visits (  -- page views for the admin page: app/visit
     title TEXT,
     referrer TEXT,              -- the site they came from, on the visit's first page only
     source TEXT,                -- utm_source, when the link had one
-    device TEXT NOT NULL        -- mobile, tablet or desktop
+    device TEXT NOT NULL,       -- mobile, tablet or desktop
+    standalone INTEGER NOT NULL DEFAULT 0  -- 1: opened from the installed app (home screen), not a browser tab
 );
 CREATE INDEX IF NOT EXISTS visits_at ON visits (at);
 CREATE INDEX IF NOT EXISTS visits_session ON visits (session, at);
@@ -135,7 +174,15 @@ def conn() -> sqlite3.Connection:
         _conn.row_factory = sqlite3.Row
         _conn.execute("PRAGMA foreign_keys = ON")
         _conn.executescript(SCHEMA)
+        _add_column(_conn, "visits", "standalone", "INTEGER NOT NULL DEFAULT 0")
     return _conn
+
+
+def _add_column(c: sqlite3.Connection, table: str, column: str, kind: str) -> None:
+    """Brings a database made before a column existed up to date."""
+    if column not in {r[1] for r in c.execute(f"PRAGMA table_info({table})")}:
+        c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        c.commit()
 
 
 def execute(sql: str, params: tuple = ()) -> list[sqlite3.Row]:

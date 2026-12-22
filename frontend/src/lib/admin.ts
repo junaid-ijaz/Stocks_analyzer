@@ -31,6 +31,13 @@ export type Overview = {
   devices: Count[];
   landing: { name: string; sessions: number }[];
   counts: { users: number; alerts: number; emails_sent: number; emails_waiting: number };
+  /** In the range, except push_devices, push_people, price_alerts and price_alert_people: those are as they stand now. */
+  app: {
+    install_prompts: number; installs: number; app_visitors: number; push_on: number; push_denied: number; push_off: number;
+    push_devices: number; push_people: number; price_alerts: number; price_alert_people: number; price_alerts_sent: number;
+  };
+  /** The last 8 weeks, Monday to Sunday (UTC), oldest first. */
+  weekly: { week: string; visitors: number; returning: number; app_visitors: number; installs: number; push_on: number; price_alerts: number }[];
   suggestions: number;
 };
 
@@ -42,6 +49,8 @@ export type Journey = {
   seconds: number;
   returning: boolean;
   device: string | null;
+  /** Opened from the installed app. */
+  app: boolean;
   referrer: string | null;
   source: string | null;
   steps: { at: string; path: string; title: string | null }[];

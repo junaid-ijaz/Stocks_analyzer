@@ -8,7 +8,7 @@ import logging
 import secrets
 from typing import Any
 
-from . import db
+from . import db, price_alerts, push
 from .brands import BY_SLUG
 from .config import settings
 from .shopify import clean_title
@@ -41,10 +41,11 @@ def remove_alert(user_id: int, slug: str) -> None:
 
 
 def stop_by_token(token: str) -> str | None:
-    """The "stop this alert" link in an email: no sign-in needed. Returns the brand's name, if it was found."""
+    """The "stop this alert" link in an email: no sign-in needed. Returns the brand's (or for a price alert,
+    the product's) name, if it was found."""
     rows = db.execute("SELECT slug FROM alerts WHERE token = ?", (token,))
     if not rows:
-        return None
+        return price_alerts.stop_by_token(token)
     db.execute("DELETE FROM alerts WHERE token = ?", (token,))
     brand = BY_SLUG.get(rows[0]["slug"])
     return brand.name if brand else rows[0]["slug"]
@@ -58,7 +59,7 @@ def notify(slug: str, summary: dict[str, Any]) -> int:
         return 0
     off = summary["max_off"]
     due = db.execute(
-        "SELECT a.id, a.token, a.min_off, u.email, u.name FROM alerts a JOIN users u ON u.id = a.user_id "
+        "SELECT a.id, a.token, a.min_off, a.user_id, u.email, u.name FROM alerts a JOIN users u ON u.id = a.user_id "
         "WHERE a.slug = ? AND a.min_off <= ? AND NOT EXISTS (SELECT 1 FROM alerts_sent s WHERE s.alert_id = a.id AND s.period_id = ?)",
         (slug, off, period["id"]),
     )
@@ -68,6 +69,8 @@ def notify(slug: str, summary: dict[str, Any]) -> int:
         db.execute("INSERT INTO outbox (to_addr, subject, text, html, stop_url, created_at) VALUES (?, ?, ?, ?, ?, ?)",
                    (a["email"], subject, text, body, stop_link(a["token"]), now))
         db.execute("INSERT OR IGNORE INTO alerts_sent (alert_id, period_id, sent_at) VALUES (?, ?, ?)", (a["id"], period["id"], now))
+        push.queue(a["user_id"], f"{brand.name} is on sale", f"Up to {off}% off, {summary['on_sale_items']:,} pieces reduced.",
+                   f"{settings.site_url}/brands/{slug}", tag=f"sale-{slug}")
     if due:
         log.info("%s: queued %d sale alert(s)", brand.name, len(due))
     return len(due)

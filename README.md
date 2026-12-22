@@ -115,6 +115,23 @@ To switch it on:
    such as Gmail with an app password, Amazon SES, Resend or Brevo). Without them, emails are
    printed to the API's log.
 
+## Installable app, push notifications and price alerts
+
+The site installs as an app (`frontend/src/app/manifest.ts`, icons in `frontend/public/icons/`, made from the logo by
+`node scripts/make-icons.mjs`). "Get the app" in the footer and on `/account` shows Android's install prompt, or the
+Add to Home Screen steps on iPhone. `frontend/public/sw.js` shows notifications; it caches nothing.
+
+- **Price alerts** (`backend/app/price_alerts.py`): on a product page, "Alert me if the price drops" saves a target
+  price. After each read of the shop, a piece in stock at or below its target gets one email and a notification;
+  again only if it drops further, or rises above the target and comes back down.
+- **Push notifications** (`backend/app/push.py`): signed-in people turn them on per device on `/account` (on iPhone,
+  only from the installed app, iOS 16.4+). Brand sale alerts and price alerts go to those devices as well as by email.
+  Make the keys once with `cd backend && uv run python scripts/vapid_keys.py` (writes `SALES_VAPID_*` to `.env`), and
+  do the same on the server. Never replace them once people have notifications on: their devices would stop getting them.
+- **Measuring it**: the admin overview shows installs, visitors who used the installed app, notification opt-ins and
+  price alerts, and an 8-week table with how many visitors came back. Home-screen launches and notification taps also
+  show under Campaigns as `installed_app` and `notification`.
+
 ## Admin page
 
 `/admin` shows visitor numbers, each visit's pages in order (`/admin/visitors`), and the brands people suggested

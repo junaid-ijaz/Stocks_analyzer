@@ -47,5 +47,11 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     mail_from: str = "Fairlight Value <alerts@fairlightvalue.com>"
 
+    # Push notifications (web push). Make the keys once with scripts/vapid_keys.py; keep the private one
+    # secret, and never change them once people have said yes, or their notifications stop. Empty: push is off.
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:alerts@fairlightvalue.com"  # push services contact this if something goes wrong
+
 
 settings = Settings()

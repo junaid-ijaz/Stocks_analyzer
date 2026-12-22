@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from . import alerts, db, products, shopify
+from . import alerts, db, price_alerts, products, shopify
 from .brands import BRANDS, Brand
 from .config import settings
 from .sales import summarise
@@ -40,6 +40,10 @@ async def check(client: httpx.AsyncClient, brand: Brand) -> None:
         log.exception("%s: couldn't save product prices", brand.name)
         changes = 0
     alerts.notify(brand.slug, summary)
+    try:
+        price_alerts.check(brand.slug)
+    except Exception:  # never let one product's alert stop the rest of the read
+        log.exception("%s: couldn't check price alerts", brand.name)
     log.info("%s: %d products%s, %d on sale, up to %d%% off, %d prices changed", brand.name, summary["items"], "" if complete else " (partial)", summary["on_sale_items"], summary["max_off"], changes)
 
 
