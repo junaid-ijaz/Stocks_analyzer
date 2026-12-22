@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import AlertButton from "@/components/AlertButton";
 import BrandAlert from "@/components/BrandAlert";
+import ShareButton from "@/components/ShareButton";
 import JsonLd, { breadcrumbLd, faqLd } from "@/components/JsonLd";
 import { CAPS, CheckedNote, DealGrid, Faq, SectionHead, Since, StatusPill, UpTo, sectionLabel, shopName, WhereChips } from "@/components/Sale";
 import type { BrandPage, BrandSale, OtherShop } from "@/lib/api";
@@ -54,6 +55,14 @@ function answer(b: BrandPage) {
   if (s.status === "sale") return `Yes. ${b.name} has ${fmt(s.on_sale_items, 0)} items reduced, ${Math.round(s.share * 100)}% of its online shop, at up to ${s.max_off}% off. Most reductions are around ${s.typical_off}%.`;
   if (s.status === "few") return `Not a full sale: ${b.name} has marked down only ${fmt(s.on_sale_items, 0)} ${s.on_sale_items === 1 ? "item" : "items"}, at up to ${s.max_off}% off.`;
   return `No. Everything in ${b.name}'s online shop is at full price today.`;
+}
+
+/** The message that goes with a shared link: the news first. */
+function shareText(b: BrandPage) {
+  const s = b.sale;
+  if (s?.status === "sale") return `${b.name} sale is on: up to ${s.max_off}% off, ${fmt(s.on_sale_items, 0)} pieces reduced`;
+  if (s?.status === "few") return `${b.name} has a few pieces reduced, up to ${s.max_off}% off`;
+  return `Is ${b.name} on sale? Its sales, checked every few hours`;
 }
 
 export async function generateMetadata({ params }: PageProps<"/brands/[slug]">): Promise<Metadata> {
@@ -169,6 +178,7 @@ async function Brand({ params }: { params: PageProps<"/brands/[slug]">["params"]
             <Suspense fallback={<AlertButton slug={b.slug} name={b.name} signedIn={false} current={null} />}>
               <BrandAlert slug={b.slug} name={b.name} />
             </Suspense>
+            <ShareButton path={`/brands/${b.slug}`} title={<>the <em className="text-sale">{b.name}</em> sale</>} text={shareText(b)} type="brand" />
             <CheckedNote checkedAt={b.checked_at} />
           </div>
         </div>

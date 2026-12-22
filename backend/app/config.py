@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     # Authentication > Settings > Authorized domains. Empty: sign-in is off.
     firebase_project_id: str = "stocksinfo-3dee6"
     session_days: int = 60
+    # The admin page (/admin) has its own login. Set both with scripts/admin_password.py: the password is
+    # kept only as a scrypt hash. Either empty: no one can sign in to it.
+    admin_username: str = ""
+    admin_password_hash: str = ""
+    admin_session_hours: int = 12
 
     # Sale alert emails go out through any SMTP service (Gmail, Amazon SES, Resend, Brevo...).
     # With no host set, they are written to the log instead of sent: right for working locally.

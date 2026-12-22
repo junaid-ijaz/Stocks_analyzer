@@ -115,6 +115,22 @@ To switch it on:
    such as Gmail with an app password, Amazon SES, Resend or Brevo). Without them, emails are
    printed to the API's log.
 
+## Admin page
+
+`/admin` shows visitor numbers, each visit's pages in order (`/admin/visitors`), and the brands people suggested
+(`/admin/suggestions`), where **Check shop** tells you whether a suggested shop runs on Shopify and gives the line to
+add to `brands.py`.
+
+It has its own login, separate from the site's Google sign-in: every `/admin` page sends you to `/admin/login` first.
+Set the username and password with `cd backend && uv run python scripts/admin_password.py`, which writes
+`SALES_ADMIN_USERNAME` and `SALES_ADMIN_PASSWORD_HASH` (a scrypt hash, never the password) to `backend/.env`;
+restart the API after. Do the same on the server. A session lasts 12 hours, and after 10 wrong passwords in
+15 minutes the login waits until the 15 minutes are up.
+
+The visitor numbers are our own count (`backend/app/visits.py`): the browser sends each page it shows to `/api/track`
+(`frontend/src/components/Track.tsx`) under the same cookie choice as Google Analytics, with random ids and no IP
+address, name or email. Bots and the admin pages are left out, and rows are deleted after 90 days.
+
 ## Deploy
 
 Production runs on the `shared-ue1` EC2 server (us-east-1): the API as the `fairlight-api` service on

@@ -73,6 +73,7 @@ export default function PrivacyPage() {
 
       <Part title="Counting visits">
         <p>We use Google Analytics to see how many people visit and which pages they read. It records things like the pages you view, your browser and device, and your approximate location, and sets cookies to tell visits apart. Its advertising features are switched off, and we never send it your name, email or alerts.</p>
+        <p>We also keep our own simple count on our server: the pages opened in each visit and in what order, the time, the site you came from, and whether you&apos;re on a phone, tablet or computer. Your browser keeps a random number so we can tell visits apart; we don&apos;t record your IP address, name or email with it. It follows the same choice as Google Analytics, and turning analytics off also deletes that number.</p>
         <p>In Europe and the UK, it runs only if you say yes when we ask. Anywhere, you can turn it off in <CookieSettingsLink inText />, with your browser&apos;s privacy settings, or with Google&apos;s <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">opt-out add-on</a>. The site works the same either way.</p>
       </Part>
 
@@ -92,6 +93,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>fv_session</strong>: keeps you signed in, for up to 60 days or until you sign out. Set only when you sign in. Scripts on the page can&apos;t read it.</li>
           <li><strong>fv_consent</strong>: remembers your cookie choice for 180 days, so we don&apos;t ask again.</li>
+          <li><strong>fv_visitor and fv_visit</strong> (kept in your browser&apos;s local storage, not cookies): random numbers for our own visit count, as above. Only when analytics is allowed.</li>
           <li><strong>Google Analytics cookies</strong> (names starting <code>_ga</code>): count visits, as above. Only with your consent in Europe and the UK.</li>
           {ADS_ON && <li><strong>Google ad cookies</strong> (such as <code>__gads</code>, <code>__gpi</code> and <code>IDE</code>, and <code>FCCDCF</code> for your consent answer in Europe and the UK): show ads, limit how often you see the same one, and measure them. Personalised ads only with your consent in Europe and the UK.</li>}
           <li><strong>Google sign-in</strong>: when the &ldquo;Sign in with Google&rdquo; button appears, Google may use its own cookies, under Google&apos;s policy.</li>
@@ -103,7 +105,7 @@ export default function PrivacyPage() {
           <li><strong>Your account and alerts</strong>: until you delete your account.</li>
           <li><strong>Sign-in sessions</strong>: up to 60 days, or until you sign out.</li>
           <li><strong>Copies of emails we&apos;ve sent you</strong>: 30 days, in case one fails and needs sending again.</li>
-          <li><strong>Visit statistics</strong>: as long as Google Analytics keeps them under our settings.</li>
+          <li><strong>Visit statistics</strong>: our own, 90 days; Google Analytics, as long as it keeps them under our settings.</li>
           <li><strong>Your cookie choice</strong>: 180 days, then we ask again.</li>
         </ul>
       </Part>

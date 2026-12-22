@@ -5,11 +5,11 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from . import alerts, auth, collector, db, mailer, products, stores, suggestions
+from . import admin, alerts, auth, collector, db, mailer, products, stores, suggestions, visits
 from .shopify import clean_title
 from .brands import BRANDS, BY_SLUG, ELSEWHERE, Brand
 
@@ -22,10 +22,19 @@ STATUS_ORDER = {"sale": 0, "few": 1, "none": 2, None: 3}
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.conn()
-    tasks = [asyncio.create_task(collector.keep_fresh()), asyncio.create_task(mailer.keep_sending())]
+    tasks = [asyncio.create_task(collector.keep_fresh()), asyncio.create_task(mailer.keep_sending()), asyncio.create_task(tidy_visits())]
     yield
     for t in tasks:
         t.cancel()
+
+
+async def tidy_visits() -> None:
+    while True:
+        try:
+            visits.tidy()
+        except Exception:
+            logging.exception("tidying visits failed")
+        await asyncio.sleep(86400)
 
 
 app = FastAPI(title="Fairlight Value API", lifespan=lifespan)
@@ -233,3 +242,91 @@ async def delete_me(user: dict[str, Any] = Depends(signed_in)):
     db.execute("DELETE FROM outbox WHERE to_addr = ?", (user["email"],))
     db.execute("DELETE FROM users WHERE id = ?", (user["id"],))
     return {"ok": True}
+
+
+class VisitIn(BaseModel):
+    visitor: str
+    session: str
+    path: str
+    title: str | None = None
+    referrer: str | None = None
+
+
+@app.post("/api/track", status_code=204)
+async def track(body: VisitIn, request: Request):
+    """One page someone opened, sent by the browser when their cookie choice allows analytics."""
+    own = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(":")[0].removeprefix("www.")
+    try:
+        visits.record(body.visitor, body.session, body.path, body.title, body.referrer, request.headers.get("user-agent", ""), own or None)
+    except visits.Ignored:
+        pass
+    return Response(status_code=204)
+
+
+# The admin page has its own login (SALES_ADMIN_USERNAME and SALES_ADMIN_PASSWORD_HASH), apart from the
+# site's Google sign-in. The website's server keeps the admin session token in its own HttpOnly cookie and
+# passes it on as "Authorization: Bearer <token>".
+
+
+def admin_only(authorization: str | None = Header(None)) -> None:
+    if not admin.session_ok(_token(authorization)):
+        raise HTTPException(401, "Please sign in to the admin page")
+
+
+class AdminLogIn(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/admin/login")
+async def admin_log_in(body: AdminLogIn):
+    if not admin.configured():
+        raise HTTPException(503, "The admin login isn't set up: run scripts/admin_password.py")
+    try:
+        found = await asyncio.to_thread(admin.log_in, body.username[:200], body.password[:200])  # scrypt is slow on purpose
+    except admin.LockedOut:
+        raise HTTPException(429, "Too many wrong passwords. Please wait 15 minutes and try again.")
+    if found is None:
+        raise HTTPException(401, "Wrong username or password")
+    token, seconds = found
+    return {"token": token, "max_age": seconds}
+
+
+@app.post("/api/admin/logout")
+async def admin_log_out(authorization: str | None = Header(None)):
+    if token := _token(authorization):
+        admin.log_out(token)
+    return {"ok": True}
+
+
+@app.get("/api/admin/overview")
+async def admin_overview(days: int = Query(30, ge=1, le=visits.KEEP_DAYS), _: None = Depends(admin_only)):
+    return {**visits.overview(days), "counts": admin.counts(), "suggestions": len(suggestions.pending())}
+
+
+@app.get("/api/admin/journeys")
+async def admin_journeys(days: int = Query(7, ge=1, le=visits.KEEP_DAYS), limit: int = Query(50, ge=1, le=500),
+                         visitor: str | None = None, _: None = Depends(admin_only)):
+    return {"journeys": visits.journeys(days, limit, visitor)}
+
+
+@app.get("/api/admin/suggestions")
+async def admin_suggestions(_: None = Depends(admin_only)):
+    return {"suggestions": suggestions.pending()}
+
+
+class KeyIn(BaseModel):
+    key: str
+
+
+@app.post("/api/admin/suggestions/check")
+async def admin_check_suggestion(body: KeyIn, _: None = Depends(admin_only)):
+    return await admin.check_shop(body.key)
+
+
+@app.post("/api/admin/suggestions/done")
+async def admin_suggestion_done(body: KeyIn, _: None = Depends(admin_only)):
+    """Take a suggestion off the list, once it's been added or turned down."""
+    if not suggestions.done(body.key):
+        raise HTTPException(404, "That suggestion isn't on the list any more")
+    return {"suggestions": suggestions.pending()}

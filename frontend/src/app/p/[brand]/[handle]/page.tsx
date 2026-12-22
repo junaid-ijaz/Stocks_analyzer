@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import JsonLd, { breadcrumbLd, faqLd } from "@/components/JsonLd";
 import PriceChart from "@/components/PriceChart";
+import ShareButton from "@/components/ShareButton";
 import { CAPS, DealGrid, Faq, SectionHead, sectionLabel, shopName } from "@/components/Sale";
 import Ago from "@/components/Ago";
 import { productHref, type Deal, type Product, type ProductPage } from "@/lib/api";
@@ -67,6 +68,16 @@ function standing(p: ProductPage) {
   if (!s.changes) return `It has been ${price(p.price)} every time we've checked since ${day(s.since)}.`;
   if (s.lowest_now) return `${price(p.price)} is the lowest price we've seen it at since we started following it on ${day(s.since)}.`;
   return `Since ${day(s.since)} we've seen it between ${price(s.low)} and ${price(s.high)}. The lowest was on ${day(s.low_at)}.`;
+}
+
+/** The message that goes with a shared link: the price, and what we found about the discount. */
+function shareText(p: ProductPage) {
+  const off = pct(p.off);
+  const head = `${p.title} by ${p.brand_name}: ${price(p.price)}${off ? ` (${off}% off)` : ""}`;
+  if (p.check?.status === "inflated") return `${head}, but the "was" price looks raised. See its price history`;
+  if (p.check?.status === "honest") return `${head}, a real discount. See its price history`;
+  if (p.stats?.lowest_now) return `${head}, the lowest price we've seen`;
+  return head;
 }
 
 export async function generateMetadata({ params }: PageProps<"/p/[brand]/[handle]">): Promise<Metadata> {
@@ -198,6 +209,7 @@ async function ProductView({ params }: { params: PageProps<"/p/[brand]/[handle]"
                 Buy at {shopName(p.url.split("/products/")[0])} <span aria-hidden className="transition-transform group-hover:translate-x-0.5">↗</span>
               </a>
             )}
+            <ShareButton path={path} title={<>this <em className="text-sale">{p.brand_name}</em> piece</>} text={shareText(p)} type="product" />
             <p className="text-xs text-faint">Price checked <Ago iso={p.last_seen} /> · straight from {p.brand_name}&apos;s own shop</p>
           </div>
         </div>

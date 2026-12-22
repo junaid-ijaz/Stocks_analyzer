@@ -48,8 +48,8 @@ function start() {
   gtag("config", ID, { allow_google_signals: false, allow_ad_personalization_signals: false, page_location: here() });
 }
 
-/** On when counting is wanted here and the visitor's cookie choice allows it. */
-const allowed = () => wanted() && currentChoice().analytics;
+/** On when counting is wanted here and the visitor's cookie choice allows it. Our own count (Track.tsx) uses it too. */
+export const allowed = () => wanted() && currentChoice().analytics;
 
 /**
  * Google Analytics. Google counts the first page; we count the ones after it, because its automatic

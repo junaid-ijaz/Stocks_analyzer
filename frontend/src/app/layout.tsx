@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import AccountMenu from "@/components/AccountMenu";
 import Analytics from "@/components/Analytics";
+import Track from "@/components/Track";
 import MobileNav from "@/components/MobileNav";
 import NavLinks from "@/components/NavLinks";
 import JsonLd from "@/components/JsonLd";
@@ -54,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-canvas text-ink">
         <JsonLd data={SITE_LD} />
-        <Suspense fallback={null}><ScrollToTop /><Analytics /><AdSense /><ConsentBanner /></Suspense>
+        <Suspense fallback={null}><ScrollToTop /><Analytics /><Track /><AdSense /><ConsentBanner /></Suspense>
         <header className="sticky top-0 z-20 border-b border-line bg-canvas/85 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
             <Link href="/" aria-label="Fairlight Value home"><Wordmark /></Link>

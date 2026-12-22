@@ -102,6 +102,24 @@ CREATE TABLE IF NOT EXISTS prices (         -- a row each time a product's price
     was REAL
 );
 CREATE INDEX IF NOT EXISTS prices_product ON prices (slug, pid, at);
+
+CREATE TABLE IF NOT EXISTS admin_sessions (  -- signed in to the admin page: app/admin.py
+    token_hash TEXT PRIMARY KEY,                -- SHA-256 of the cookie's token, as for sessions
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS visits (  -- page views for the admin page: app/visits.py
+    id INTEGER PRIMARY KEY,
+    visitor TEXT NOT NULL,      -- random id kept in the browser: the same person coming back
+    session TEXT NOT NULL,      -- random id for one visit: ends after 30 minutes without a page
+    at TEXT NOT NULL,
+    path TEXT NOT NULL,         -- the page, with its query (never the alert token)
+    title TEXT,
+    referrer TEXT,              -- the site they came from, on the visit's first page only
+    source TEXT,                -- utm_source, when the link had one
+    device TEXT NOT NULL        -- mobile, tablet or desktop
+);
+CREATE INDEX IF NOT EXISTS visits_at ON visits (at);
+CREATE INDEX IF NOT EXISTS visits_session ON visits (session, at);
 """
 
 
